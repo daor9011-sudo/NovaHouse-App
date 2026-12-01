@@ -1977,6 +1977,23 @@ body:has(#app-view.act) #app-version-tag{display:none}
 .tk-p2-b{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
 .tk-paso2 .tk-p2-n{font-size:12px;color:var(--g6)}
 .tk-box.p2 .tk-body,.tk-box.p2 .tk-mf{display:none}
+/* Cobros de renta */
+.rr-bar{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.rr-btn{border:1.5px solid var(--g2);background:#fff;border-radius:10px;padding:8px 14px;font:700 13px var(--font-b);color:var(--navy);cursor:pointer;box-shadow:0 2px 8px rgba(11,22,40,.06)}.rr-btn:hover{border-color:var(--teal);background:#F2FBFA}
+.fr-modal .fr-box.rr-box{width:min(480px,100%);padding:0}
+.rr-mh{display:flex;gap:10px;align-items:flex-start;background:linear-gradient(135deg,#0B1628,#1B3A6B);color:#fff;padding:14px 18px;border-bottom:3px solid var(--teal)}.rr-mh b{display:block;font:800 17px var(--font-d)}.rr-mh small{opacity:.8;font-size:12px}
+.rr-mh button{margin-left:auto;border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:9px;width:32px;height:32px;cursor:pointer;flex:none}
+.rr-mb{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px 18px}
+.rr-f{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--g6)}.rr-f.full{grid-column:1/-1}.rr-f small{text-transform:none;letter-spacing:0;font-weight:600}
+.rr-f input,.rr-f select{display:block;width:100%;margin-top:5px;border:1.5px solid var(--g2);border-radius:10px;padding:8px 10px;font:600 13.5px var(--font-b);color:var(--navy);background:#fff;box-sizing:border-box;text-transform:none;letter-spacing:0}
+.rr-conc{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.rr-conc button{border:1.5px solid var(--g2);background:#fff;border-radius:999px;padding:6px 12px;font:700 12.5px var(--font-b);color:var(--g6);cursor:pointer}.rr-conc button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.rr-chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--navy);align-self:end;padding-bottom:8px}
+.rr-hint{grid-column:1/-1;font-size:12px;color:#0B6B6B;background:#E9F8F8;border-radius:10px;padding:8px 11px}.rr-hint:empty{display:none}
+.rr-mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--g2);background:#FAFBFD}
+.rr-chip{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--g1);color:var(--g6)}.rr-chip.mensual{background:#E6ECFB;color:#1B3A6B}.rr-chip.adicional{background:#E0F7F7;color:#0B6B6B}.rr-chip.f{background:#FEF3C7;color:#92400E}
+.rr-t td.num,.rr-t th.num{text-align:right}
+.kpi-card.kpi-renta{border-color:#BFE9E9}
+@media (max-width:560px){.rr-mb{grid-template-columns:1fr}}
 .tk-ok{position:fixed;right:18px;bottom:18px;z-index:9970;display:none;gap:12px;align-items:center;background:#fff;border:1.5px solid #A9DFC5;border-radius:14px;padding:10px 12px;box-shadow:0 14px 34px rgba(11,22,40,.2);max-width:calc(100vw - 24px)}
 .tk-ok.show{display:flex}.tk-ok .ic{width:34px;height:34px;border-radius:10px;background:#14764f;color:#fff;display:grid;place-items:center;flex:none}
 .tk-ok .tx{min-width:0}.tk-ok b{display:block;font-size:13px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}.tk-ok small{color:#14764f;font-size:12px}
@@ -2263,6 +2280,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 
   <main class="appmain">
     <div class="card screen2 act reg-screen" id="app-screen-registro">
+      <div class="rr-bar" id="rr-bar" style="display:none"><button type="button" class="rr-btn" id="rr-btn">🏠 Cobro de renta</button></div>
       <div class="reg-pos" id="reg-form-grid">
         <div class="reg-col">
           <div class="reg-card reg-pac">
@@ -2410,6 +2428,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
         <div class="kpi-card"><div class="ico">💰</div><div class="kpi-label" id="cierre-kpi-total-l">Ingreso total</div><div class="kpi-val" id="cierre-kpi-total">$0.00</div><div class="kpi-sub" id="cierre-kpi-total-s">servicios + farmacia</div></div>
         <div class="kpi-card" id="cierre-kpi-serv-card"><div class="ico">🩺</div><div class="kpi-label">Servicios</div><div class="kpi-val" id="cierre-kpi-serv">$0.00</div><div class="kpi-sub" id="cierre-kpi-serv-s">—</div></div>
         <div class="kpi-card kpi-farm" id="cierre-kpi-farm-card"><div class="ico">💊</div><div class="kpi-label">Farmacia</div><div class="kpi-val" id="cierre-kpi-farm">$0.00</div><div class="kpi-sub" id="cierre-kpi-farm-s">—</div></div>
+        <div class="kpi-card kpi-renta" id="cierre-kpi-renta-card" style="display:none"><div class="ico">🏠</div><div class="kpi-label">Rentas</div><div class="kpi-val" id="cierre-kpi-renta">$0.00</div><div class="kpi-sub" id="cierre-kpi-renta-s">—</div></div>
         <div class="kpi-card" id="cierre-kpi-consultas-card"><div class="ico">🧾</div><div class="kpi-label" id="cierre-kpi-consultas-l">Consultas</div><div class="kpi-val" id="cierre-kpi-consultas">0</div></div>
         <div class="kpi-card" id="cierre-kpi-ticket-card"><div class="ico">🎟️</div><div class="kpi-label">Ticket servicios</div><div class="kpi-val" id="cierre-kpi-ticket">$0.00</div><div class="kpi-sub" id="cierre-kpi-ticket-s">—</div></div>
         <div class="kpi-card kpi-farm" id="cierre-kpi-ticketf-card"><div class="ico">🎟️</div><div class="kpi-label">Ticket farmacia</div><div class="kpi-val" id="cierre-kpi-ticketf">$0.00</div><div class="kpi-sub" id="cierre-kpi-ticketf-s">—</div></div>
@@ -2419,10 +2438,12 @@ body:has(#app-view.act) #app-version-tag{display:none}
         <button type="button" class="prm-tab-btn act" data-target="cierre-por-doctor-panel">👥 Por Doctor</button>
         <button type="button" class="prm-tab-btn" data-target="cierre-por-pago-panel">💳 Por Medio de Pago</button>
         <button type="button" class="prm-tab-btn" data-target="cierre-por-farm-panel">💊 Farmacia</button>
+        <button type="button" class="prm-tab-btn" data-target="cierre-por-renta-panel" id="cierre-tab-renta">🏠 Rentas</button>
       </div>
       <div class="subpanel active" id="cierre-por-doctor-panel"><div id="cierre-por-doctor"></div></div>
       <div class="subpanel" id="cierre-por-pago-panel"><div id="cierre-por-pago"></div></div>
       <div class="subpanel" id="cierre-por-farm-panel"><div id="cierre-por-farm"></div></div>
+      <div class="subpanel" id="cierre-por-renta-panel"><div id="cierre-por-renta"></div></div>
     </div>
     <div class="card screen2" id="app-screen-dash">
       <div class="tab-title" id="dash-title-desk"><span>📊 Dashboard de Indicadores</span></div>
@@ -2856,6 +2877,22 @@ body:has(#app-view.act) #app-version-tag{display:none}
       <div class="tx-table-wrap"><table class="ce-t"><thead><tr><th>Doctora</th><th>% consulta</th><th>% referidos</th><th>Régimen</th><th>IVA</th><th>CSF</th><th>Por servicio</th></tr></thead><tbody id="com-esq-tb"></tbody></table></div>
       <div class="ce-reglas" id="com-esq-reglas" style="display:none"></div>
       <button type="button" class="btn-sm" id="com-esq-guardar" style="width:100%;justify-content:center;margin-top:12px;background:var(--teal);border-color:var(--teal);color:#fff;padding:10px">✓ Guardar esquemas</button>
+    </div></div>
+    <div class="fr-modal" id="rr-modal" role="dialog" aria-label="Registrar cobro de renta"><div class="fr-box rr-box">
+      <div class="rr-mh"><div><b>🏠 Registrar cobro de renta</b><small>Cuenta como ingreso de NovaHouse el día que se cobra. No es paciente ni consulta.</small></div><button type="button" data-rr-x aria-label="Cerrar">✕</button></div>
+      <div class="rr-mb">
+        <label class="rr-f full">Doctora<select id="rr-doc"></select></label>
+        <div class="rr-f full">Concepto<div class="rr-conc" id="rr-conc"><button type="button" data-rc="mensual" class="on">Renta mensual</button><button type="button" data-rc="adicional">Renta adicional</button><button type="button" data-rc="otro">Otro</button></div></div>
+        <label class="rr-f full" id="rr-desc-w">Descripción <small>(opcional)</small><input type="text" id="rr-desc" placeholder="Ej. consultorio extra los sábados" maxlength="140"/></label>
+        <label class="rr-f">Mes que cubre<input type="month" id="rr-periodo"/></label>
+        <label class="rr-f">Fecha de cobro<input type="date" id="rr-fecha"/></label>
+        <label class="rr-f">Monto<input type="number" id="rr-monto" min="0" step="0.01" placeholder="0.00"/></label>
+        <label class="rr-f">Forma de pago<select id="rr-medio"></select></label>
+        <label class="rr-f">Terminal<select id="rr-terminal"></select></label>
+        <label class="rr-chk"><input type="checkbox" id="rr-factura"/> Requiere factura</label>
+        <div class="rr-hint" id="rr-hint"></div>
+      </div>
+      <div class="rr-mf"><button type="button" class="btn-sm btn-outline" data-rr-x>Cancelar</button><button type="button" class="btn-sm btn-teal" id="rr-guardar">✓ Guardar cobro</button></div>
     </div></div>
     <div class="fr-modal tk-modal" id="tk-modal" role="dialog" aria-label="Enviar ticket por WhatsApp"><div class="fr-box tk-box">
       <div class="tk-mh"><span class="ic">📲</span><div><b>Enviar ticket por WhatsApp</b><small id="tk-sub">—</small></div><button type="button" data-tk-x aria-label="Cerrar">✕</button></div>
@@ -3318,7 +3355,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 // ============================================================
 // NovaHouse Consultas — cliente Supabase real
 // ============================================================
-const APP_VERSION = 'v2026.11.24-3';
+const APP_VERSION = 'v2026.12.01-1';
 console.log('[NovaHouse] versión', APP_VERSION);
 document.getElementById('app-version-tag').textContent = APP_VERSION;
 document.getElementById('app-version-foot').textContent = '· ' + APP_VERSION;
@@ -3589,6 +3626,7 @@ function entrarAlShell(perfil){
   document.getElementById('nav-btn-gastos').style.display = showGastos ? '' : 'none';
   document.getElementById('nav-btn-comisiones').style.display = showComisiones ? '' : 'none';
   document.getElementById('nav-btn-inv').style.display = (perfil.rol === 'admin' || perfil.rol === 'recepcion') ? '' : 'none';
+  { const rb = document.getElementById('rr-bar'); if(rb) rb.style.display = (perfil.rol === 'admin' || perfil.rol === 'recepcion') ? '' : 'none'; }
   document.getElementById('btn-config-header').style.display = showConfig ? 'inline-flex' : 'none';
   document.getElementById('um-config').style.display = showConfig ? 'flex' : 'none';
   window.MI_ROL_ADMIN = perfil.rol === 'admin';
@@ -5755,6 +5793,10 @@ async function cargarComisiones(){
   if((data || []).length >= 5000) console.warn('[NovaHouse] Comisiones: se alcanzó el límite de 5000 consultas en el periodo.');
 
   const serviceRows = comFilasDesdeConsultas(data);
+  { let qr = sb.from('rentas_cobros').select('*').limit(2000);
+    if(desde) qr = qr.gte('periodo', desde.slice(0, 7));
+    if(hasta) qr = qr.lte('periodo', hasta.slice(0, 7));
+    const rr = await qr; COM_RENTAS = rr.error ? [] : (rr.data || []); }
   await comCargarEsquemas();
   await comCargarCierres();
   if(miReqId !== comReqId) return;
@@ -5783,6 +5825,7 @@ function comMesesPeriodo(rows){
 
 // Liquidación (layout "estado de cuenta"): lista de cuentas a la izquierda; a la derecha el resumen del periodo
 // (tabla tipo nómina) o el estado de cuenta de la doctora seleccionada.
+let COM_RENTAS = [];
 let COM_SEL = '__res', COM_MODO = 'serv', COM_CUENTAS = [], COM_TOT = null;
 function comCuentas(rows){
   const desdeCom = document.getElementById('com-desde').value;
@@ -5791,8 +5834,11 @@ function comCuentas(rows){
   const rentaDe = d => (d.esquema_pago === 'renta' && Number(d.renta_mensual) > 0 && personalVigente(d, desdeCom)) ? Number(d.renta_mensual) * meses.length : 0;
   const prodDe = d => rows.filter(r => d.esquema_pago === 'clinica' ? r.atiendeId === d.id : (r.benefId || r.atiendeId) === d.id);
   const cuentas = doctoresTodos.map(d => {
-    const lista = prodDe(d), renta = rentaDe(d);
-    if(!lista.length && !renta) return null;
+    const lista = prodDe(d), rentaBase = rentaDe(d);
+    const misR = d.esquema_pago === 'renta' ? COM_RENTAS.filter(x => x.personal_id === d.id && meses.includes(x.periodo)) : [];
+    const rentaAdicL = misR.filter(x => x.concepto !== 'mensual'), rentaAdic = rentaAdicL.reduce((a, x) => a + Number(x.monto || 0), 0);
+    const rentaCob = misR.reduce((a, x) => a + Number(x.monto || 0), 0), renta = rentaBase + rentaAdic, rentaPend = Math.max(0, Math.round((renta - rentaCob) * 100) / 100);
+    if(!lista.length && !renta && !rentaCob) return null;
     const tipo = d.esquema_pago === 'clinica' ? 'cli' : d.esquema_pago === 'renta' ? 'renta' : 'pct';
     const propios = lista.filter(r => r.atiendeId === d.id), refs = lista.filter(r => r.atiendeId !== d.id);
     const propNR = propios.filter(r => !r.esRenta);
@@ -5802,7 +5848,7 @@ function comCuentas(rows){
     const bruta = tipo === 'cli' ? 0 : comP + comR;
     const f = tipo === 'cli' ? { esq: null, iva: 0, risr: 0, riva: 0, neto: 0 } : comFiscal(d.id, bruta), e = f.esq;
     const estado = tipo === 'cli' ? 'cli' : tipo === 'renta' && !bruta ? 'renta' : !e ? 'sinesq' : e.csf === 'falta' ? 'falta' : e.csf === 'sin_dato' ? 'conf' : 'ok';
-    return { id: d.id, d, tipo, lista, propios, refs, cobP, comP, refM, comR, term, renta, bruta, f, e, estado,
+    return { id: d.id, d, tipo, lista, propios, refs, cobP, comP, refM, comR, term, renta, rentaBase, rentaAdic, rentaAdicL, rentaCob, rentaPend, bruta, f, e, estado,
       prod: lista.filter(r => r.atiendeId === d.id).reduce((a, r) => a + r.monto, 0),
       nova: tipo === 'cli' ? lista.reduce((a, r) => a + r.comClinica, 0) : propNR.reduce((a, r) => a + r.comClinica, 0),
       refPag: tipo === 'cli' ? lista.reduce((a, r) => a + r.comDoctor, 0) : 0 };
@@ -5872,7 +5918,7 @@ function comPintarLista(){
   const E = esc2, cs = COM_CUENTAS, T = COM_TOT;
   const av = c => `<div class="cl-av ${c.tipo}">${E(c.id === '__otros' ? 'OP' : comIni(c.d.nombre))}</div>`;
   const sub = c => c.estado === 'falta' ? '<span class="cl-dot r">● Falta CSF</span>' : c.estado === 'conf' ? '<span class="cl-dot w">● CSF sin confirmar</span>' : c.estado === 'sinesq' ? '<span class="cl-dot w">● Sin esquema fiscal</span>' : E(c.d.especialidad || (c.tipo === 'cli' ? 'Servicios de la clínica' : ''));
-  const val = c => c.tipo === 'cli' ? [fmtMoney0(c.nova), 'NovaHouse'] : c.tipo === 'renta' ? [fmtMoney0(c.renta), 'renta'] : [fmtMoney0(c.f.neto), 'neto'];
+  const val = c => c.tipo === 'cli' ? [fmtMoney0(c.nova), 'NovaHouse'] : c.tipo === 'renta' ? [fmtMoney0(c.renta), c.rentaPend > 0 ? 'renta · pendiente' : 'renta · cobrada'] : [fmtMoney0(c.f.neto), 'neto'];
   const it = c => { const v = val(c); return `<button type="button" class="cl-it${COM_SEL === c.id ? ' on' : ''}" data-csel="${E(c.id)}">${av(c)}<span class="tx"><b>${E(c.tipo === 'cli' ? c.d.nombre : comSinDr(c.d.nombre))}</b><small>${sub(c)}</small></span><span class="v">${v[0]}<small>${v[1]}</small></span></button>`; };
   const g = (t, L) => L.length ? `<div class="cl-gh">${t} · ${L.length}</div>${L.map(it).join('')}` : '';
   const pend = cs.filter(c => ['falta', 'conf', 'sinesq'].includes(c.estado) && c.bruta > 0).length;
@@ -5885,7 +5931,7 @@ function comPintarNomina(){
   const neg = v => v > 0.004 ? `<span class="cl-neg">-${$(v).replace('$', '$')}</span>` : '<span class="cl-mut">—</span>';
   const filas = cs.map(c => {
     const pc = c.cobP ? c.comP / c.cobP : 0;
-    const neto = c.tipo === 'cli' ? '<span class="cl-mut">—</span>' : c.tipo === 'renta' ? `<b class="cl-net nv">${$(c.renta)}</b><small>renta a cobrar${c.bruta ? ` · se le paga ${$(c.f.neto)}` : ''}</small>` : `<b class="cl-net${c.estado === 'falta' ? ' bad' : ''}">${$(c.f.neto)}</b>`;
+    const neto = c.tipo === 'cli' ? '<span class="cl-mut">—</span>' : c.tipo === 'renta' ? `<b class="cl-net nv">${$(c.renta)}</b><small>${c.rentaPend > 0 ? 'renta · pendiente ' + $(c.rentaPend) : 'renta cobrada ✓'}${c.bruta ? ` · se le paga ${$(c.f.neto)}` : ''}</small>` : `<b class="cl-net${c.estado === 'falta' ? ' bad' : ''}">${$(c.f.neto)}</b>`;
     return `<tr data-csel="${E(c.id)}" title="Ver su estado de cuenta"><td><div class="cl-who"><div class="cl-av ${c.tipo}">${E(c.id === '__otros' ? 'OP' : comIni(c.d.nombre))}</div><div><b>${E(c.tipo === 'cli' ? c.d.nombre : comSinDr(c.d.nombre))}</b><small>${c.tipo === 'renta' ? 'Renta fija · ' : ''}${c.lista.length} serv.${c.refs.length ? ` · ${c.refs.length} ref.` : ''}</small></div></div></td>
       <td class="num cl-hp">${$(c.prod)}${c.tipo === 'pct' && c.cobP ? `<div class="cl-split" title="${fmtPct(pc * 100)}% doctora"><i style="width:${(pc * 100).toFixed(1)}%"></i></div>` : ''}</td>
       <td class="num cl-hm">${c.tipo === 'cli' ? `<span class="cl-mut">—</span>` : $(c.bruta)}${c.comR ? `<small>incl. ${$(c.comR)} ref.</small>` : ''}</td>
@@ -5911,7 +5957,10 @@ function comPintarDerecha(){
   } else {
     if(c.tipo === 'renta'){
       if(c.term) wf += ln('Consultas cobradas en su terminal', $(c.term));
-      wf += ln(`Renta a cobrarle${COM_TOT.meses > 1 ? ` (${COM_TOT.meses} meses)` : ''}`, $(c.renta));
+      wf += ln(`Renta mensual${COM_TOT.meses > 1 ? ` (${COM_TOT.meses} meses)` : ''}`, $(c.rentaBase));
+      if(c.rentaAdic) wf += ln('+ Rentas adicionales', '+' + $(c.rentaAdic)) + c.rentaAdicL.map(x => ln(E(x.descripcion || 'Renta adicional') + ' · ' + rrMesTxt(x.periodo), $(x.monto), 'sub')).join('');
+      wf += ln('− Cobrado', c.rentaCob ? menos(c.rentaCob) : '$0', 'sub');
+      wf += `<div class="ln tot"><span>Renta pendiente por cobrar</span><b class="${c.rentaPend > 0 ? 'bad' : 'te'}">${$(c.rentaPend)}</b></div>`;
     }
     const nP = c.propios.filter(r => !r.esRenta).length;
     if(nP) wf += ln(`Cobrado por sus servicios (${nP})`, $(c.cobP)) + ln('Parte de NovaHouse', menos(c.nova), 'sub') + ln('Su comisión', $(c.comP));
@@ -8019,6 +8068,93 @@ async function tkMarcarHist(){
   });
 })();
 
+// ═════════ Cobros de renta (ingreso de NovaHouse; no es paciente ni consulta) ═════════
+const RR_CONC = { mensual: 'Renta mensual', adicional: 'Renta adicional', otro: 'Otro' };
+let RR_CONCEPTO = 'mensual';
+const rrMesTxt = p => { const [y, m] = String(p || '').split('-'); return y && m ? new Date(+y, +m - 1, 1).toLocaleDateString('es-MX', { month: 'short', year: 'numeric' }).replace('.', '') : '—'; };
+function rrDoctoras(){ return (CATALOGOS.personal || []).filter(p => p.rol === 'doctor' && p.esquema_pago !== 'clinica').sort((a, b) => (b.esquema_pago === 'renta') - (a.esquema_pago === 'renta') || a.nombre.localeCompare(b.nombre, 'es')); }
+function rrAbrir(){
+  if(!(MI_PERFIL?.rol === 'admin' || MI_PERFIL?.rol === 'recepcion')){ toast('Solo administración o recepción registran rentas.'); return; }
+  const docs = rrDoctoras();
+  const sel = document.getElementById('rr-doc');
+  sel.innerHTML = docs.map(d => `<option value="${esc2(d.id)}">${esc2(d.nombre)}${d.esquema_pago === 'renta' && Number(d.renta_mensual) > 0 ? ' · renta ' + fmtMoney0(d.renta_mensual) + '/mes' : ''}</option>`).join('');
+  const hoy = isoLocal(new Date());
+  document.getElementById('rr-fecha').value = hoy;
+  document.getElementById('rr-periodo').value = hoy.slice(0, 7);
+  document.getElementById('rr-desc').value = '';
+  poblarSelect('rr-medio', CATALOGOS.mediosPago.map(m => ({ value: m.nombre, label: m.nombre })));
+  poblarSelect('rr-terminal', CATALOGOS.terminales.map(t => ({ value: t.id, label: t.nombre })), '— Sin terminal —');
+  document.getElementById('rr-factura').checked = false;
+  rrConcepto('mensual');
+  document.getElementById('rr-modal').classList.add('show');
+}
+function rrConcepto(c){
+  RR_CONCEPTO = c;
+  document.querySelectorAll('#rr-conc [data-rc]').forEach(b => b.classList.toggle('on', b.dataset.rc === c));
+  document.getElementById('rr-desc-w').querySelector('small').textContent = c === 'mensual' ? '(opcional)' : '(obligatoria)';
+  if(c === 'mensual'){
+    const d = (CATALOGOS.personal || []).find(p => p.id === document.getElementById('rr-doc').value);
+    if(d && Number(d.renta_mensual) > 0) document.getElementById('rr-monto').value = Number(d.renta_mensual);
+  } else document.getElementById('rr-monto').value = '';
+  rrHint();
+}
+async function rrHint(){
+  const box = document.getElementById('rr-hint'), id = document.getElementById('rr-doc').value, per = document.getElementById('rr-periodo').value;
+  if(!id || !per){ box.textContent = ''; return; }
+  const d = (CATALOGOS.personal || []).find(p => p.id === id);
+  const { data } = await sb.from('rentas_cobros').select('concepto,monto').eq('personal_id', id).eq('periodo', per);
+  const cob = (data || []).reduce((a, r) => a + Number(r.monto || 0), 0), adic = (data || []).filter(r => r.concepto !== 'mensual').reduce((a, r) => a + Number(r.monto || 0), 0);
+  const base = d?.esquema_pago === 'renta' ? Number(d.renta_mensual) || 0 : 0;
+  box.textContent = `${rrMesTxt(per)}: ${base ? 'renta mensual ' + fmtMoney0(base) + ' · ' : ''}${adic ? 'adicionales ' + fmtMoney0(adic) + ' · ' : ''}ya cobrado ${fmtMoney0(cob)}${base ? ' · pendiente ' + fmtMoney0(Math.max(0, base + adic - cob)) : ''}.`;
+}
+async function rrGuardar(btn){
+  const id = document.getElementById('rr-doc').value, fecha = document.getElementById('rr-fecha').value, periodo = document.getElementById('rr-periodo').value;
+  const monto = Math.round((Number(document.getElementById('rr-monto').value) || 0) * 100) / 100, desc = document.getElementById('rr-desc').value.trim();
+  const medio = document.getElementById('rr-medio').value || null;
+  if(!id){ toast('Elige la doctora.'); return; }
+  if(!fecha){ alertaCampo('rr-fecha', 'Escribe la fecha en que se cobró.'); return; }
+  if(!/^\d{4}-\d{2}$/.test(periodo)){ alertaCampo('rr-periodo', 'Elige el mes que cubre la renta.'); return; }
+  if(!(monto > 0)){ alertaCampo('rr-monto', 'Escribe el monto cobrado.'); return; }
+  if(RR_CONCEPTO !== 'mensual' && !desc){ alertaCampo('rr-desc', 'Describe la renta adicional (ej. consultorio extra los sábados).'); return; }
+  if(!medio){ alertaCampo('rr-medio', 'Elige la forma de pago.'); return; }
+  const terminal = esMedioEfectivo(medio) ? null : (document.getElementById('rr-terminal').value || null);
+  btn.disabled = true; const t = btn.textContent; btn.textContent = 'Guardando…';
+  const { error } = await sb.from('rentas_cobros').insert({ personal_id: id, fecha, periodo, concepto: RR_CONCEPTO, descripcion: desc || null, monto, medio_pago: medio, terminal_id: terminal, factura: document.getElementById('rr-factura').checked });
+  btn.disabled = false; btn.textContent = t;
+  if(error){ console.error('[NovaHouse] Error guardando renta:', error); toast('No se pudo guardar el cobro de renta. Verifica tu horario de acceso.'); return; }
+  document.getElementById('rr-modal').classList.remove('show');
+  toast(`✓ ${RR_CONC[RR_CONCEPTO]} registrada: ${fmtMoney(monto)}`);
+  if(document.getElementById('app-screen-cierre')?.classList.contains('act')) cargarCierre();
+}
+async function rrEliminar(id){
+  const ok = await confirmarAsync({ titulo: '¿Eliminar este cobro de renta?', mensaje: 'Dejará de contar como ingreso en Cierre, Dashboard y Comisiones.', textoConfirmar: 'Eliminar', icono: '🗑', danger: true });
+  if(!ok) return;
+  const { error } = await sb.from('rentas_cobros').delete().eq('id', id);
+  if(error){ console.error('[NovaHouse] Error eliminando renta:', error); toast('No se pudo eliminar.'); return; }
+  toast('✓ Cobro de renta eliminado.'); cargarCierre();
+}
+function renderCierreRentas(rentas){
+  const cont = document.getElementById('cierre-por-renta');
+  if(!cont) return;
+  if(!rentas.length){ cont.innerHTML = '<div class="empty-note">Sin cobros de renta en este periodo. Se registran en Registro → 🏠 Cobro de renta.</div>'; return; }
+  const nom = id => (CATALOGOS.personal || []).find(p => p.id === id)?.nombre || '—';
+  const tot = rentas.reduce((a, r) => a + Number(r.monto || 0), 0), admin = MI_PERFIL?.rol === 'admin';
+  cont.innerHTML = `<div class="tx-table-wrap"><table class="tx-table rr-t"><thead><tr><th>Fecha de cobro</th><th>Doctora</th><th>Concepto</th><th>Mes</th><th>Pago</th><th class="num">Monto</th>${admin ? '<th></th>' : ''}</tr></thead><tbody>${rentas.map(r => `<tr><td>${fmtFechaCorta(r.fecha)}</td><td>${esc2(nom(r.personal_id))}</td><td><span class="rr-chip ${r.concepto}">${RR_CONC[r.concepto] || r.concepto}</span>${r.descripcion ? ' ' + esc2(r.descripcion) : ''}${r.factura ? ' <span class="rr-chip f">Factura</span>' : ''}</td><td>${rrMesTxt(r.periodo)}</td><td>${esc2(r.medio_pago || '—')}</td><td class="num"><b>${fmtMoney(r.monto)}</b></td>${admin ? `<td><button type="button" class="btn-sm btn-del" data-rr-del="${esc2(r.id)}" title="Eliminar">🗑</button></td>` : ''}</tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="5">Rentas del periodo · ${rentas.length} cobro${rentas.length === 1 ? '' : 's'}</td><td class="num">${fmtMoney(tot)}</td>${admin ? '<td></td>' : ''}</tr></tfoot></table></div>`;
+}
+(function(){
+  const m = document.getElementById('rr-modal');
+  m.addEventListener('click', e => {
+    if(e.target === m || e.target.closest('[data-rr-x]')){ m.classList.remove('show'); return; }
+    const c = e.target.closest('[data-rc]'); if(c){ rrConcepto(c.dataset.rc); return; }
+    const g = e.target.closest('#rr-guardar'); if(g) rrGuardar(g);
+  });
+  ['rr-doc', 'rr-periodo'].forEach(id => document.getElementById(id).addEventListener('change', () => { if(id === 'rr-doc' && RR_CONCEPTO === 'mensual') rrConcepto('mensual'); else rrHint(); }));
+  document.getElementById('rr-medio').addEventListener('change', e => { const ef = esMedioEfectivo(e.target.value); const t = document.getElementById('rr-terminal'); t.disabled = ef; if(ef) t.value = ''; });
+  document.getElementById('rr-btn').addEventListener('click', rrAbrir);
+  document.getElementById('cierre-por-renta')?.addEventListener('click', e => { const b = e.target.closest('[data-rr-del]'); if(b) rrEliminar(b.dataset.rrDel); });
+})();
+
 // ── Editar venta de farmacia (admin) ──
 // Editan farmacia admin, recepción y doctores (la cosmetóloga no ve farmacia). Eliminar sigue siendo solo del admin.
 function puedeEditarFarm(){ return !!MI_PERFIL?.rol && MI_PERFIL.rol !== 'cosmetologo'; }
@@ -8725,6 +8861,7 @@ document.querySelectorAll('#app-screen-cierre .prm-tab-btn').forEach(btn=>{
 });
 
 let cierreReqId = 0;
+let CIERRE_RENTAS = [];
 async function cargarCierre(){
   const miReqId = ++cierreReqId;
   const modoAlPedir = CIERRE_MODO;
@@ -8744,8 +8881,11 @@ async function cargarCierre(){
   const qFarm = MI_PERFIL?.rol === 'cosmetologo' ? null : sb.from('farmacia_ventas')
     .select('id,fecha,doctor_id,paciente,paciente_id,medicamento,producto_id,cantidad,monto,monto_2,medio_pago,medio_pago_2,monto_3,medio_pago_3,doctor:personal!doctor_id(nombre)')
     .gte('fecha', desde).lte('fecha', hasta).order('fecha', { ascending:true }).limit(3000);
-  const [{ data, error }, resFarm] = await Promise.all([q, qFarm || Promise.resolve({ data:[], error:null })]);
-  if(miReqId !== cierreReqId) return; // el usuario ya cambió de día/mes/doctor mientras esto cargaba: descartar resultado obsoleto
+  const qRen = MI_PERFIL?.rol === 'cosmetologo' ? null : sb.from('rentas_cobros').select('*').gte('fecha', desde).lte('fecha', hasta).order('fecha', { ascending:true }).limit(500);
+  const [{ data, error }, resFarm, resRen] = await Promise.all([q, qFarm || Promise.resolve({ data:[], error:null }), qRen || Promise.resolve({ data:[], error:null })]);
+  if(miReqId !== cierreReqId) return;
+  if(resRen.error) console.error('[NovaHouse] Error cargando rentas del cierre:', resRen.error);
+  CIERRE_RENTAS = resRen.data || []; // el usuario ya cambió de día/mes/doctor mientras esto cargaba: descartar resultado obsoleto
   if(resFarm.error) console.error('[NovaHouse] Error cargando farmacia del cierre:', resFarm.error);
   CIERRE_FARM = resFarm.data || [];
   if(error){
@@ -8892,7 +9032,8 @@ async function flashReunirDatos(){
     });
     anexo.sort((a, b) => b.total - a.total);
   }
-  return { anexo, esDia, desde, f, serv, farm, pzas, ventas: ventas.size, consultas: consultas.size, nPrimera, nSub, pros, medios, mix, prodFarm, factPend, noVino, comp, acum };
+  const renta = (CIERRE_RENTAS || []).reduce((a, r) => a + Number(r.monto || 0), 0);
+  return { renta, nRentas: (CIERRE_RENTAS || []).length, anexo, esDia, desde, f, serv, farm, pzas, ventas: ventas.size, consultas: consultas.size, nPrimera, nSub, pros, medios, mix, prodFarm, factPend, noVino, comp, acum };
 }
 
 const FLASH_CSS = `:root{--navy:#0B1628;--navy2:#1B3A6B;--teal:#2ABFBF;--g1:#F1F4F9;--g2:#E3E8F0;--g4:#8794A8;--g6:#5B6B84;--purple:#7D3C98;--green:#14764f}
@@ -8963,7 +9104,7 @@ h2 small{font-family:'Instrument Sans',Arial,sans-serif;font-weight:600;color:va
 function flashReportHtml(d, totalPaginas, paginasExtra){
   const m = n => '$' + Math.round(n).toLocaleString('es-MX');
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  const total = d.serv + d.farm;
+  const total = d.serv + d.farm + (d.renta || 0);
   const tono = p => (p.rol === 'cosmetologo' || /^Cosm\./i.test(p.nombre)) ? 'cs' : (/alejandra/i.test(p.nombre) ? 'd2' : 'd1');
   const rolTxt = p => p.rol === 'cosmetologo' || /^Cosm\./i.test(p.nombre) ? 'Cabina' : (/^Dra\./i.test(p.nombre) ? 'Doctora' : (/^Dr\./i.test(p.nombre) ? 'Doctor' : cap(p.rol || 'Equipo')));
   const corto = n => String(n).split(/\s+/).slice(0, 3).join(' ');
@@ -9015,7 +9156,7 @@ function flashReportHtml(d, totalPaginas, paginasExtra){
 <div class="dt"><strong class="d">${esc2(fechaTxt)}</strong>Generado el ${esc2(ahora)}<br>${quien}</div></div>
 <div class="wrap">
 <div class="hero">
- <div class="k main"><div class="l">${d.esDia ? 'Ingreso total del día' : 'Ingreso total del mes'}</div><div class="v d">${m(total)}</div><div class="s">${comp}</div></div>
+ <div class="k main"><div class="l">${d.esDia ? 'Ingreso total del día' : 'Ingreso total del mes'}</div><div class="v d">${m(total)}</div><div class="s">${comp}${d.renta ? ` · incluye rentas ${m(d.renta)}` : ''}</div></div>
  <div class="k"><div class="l">Servicios</div><div class="v t d">${m(d.serv)}</div><div class="s">${d.consultas} consulta${d.consultas === 1 ? '' : 's'} · ticket ${m(d.consultas ? d.serv / d.consultas : 0)}</div></div>
  <div class="k"><div class="l">Farmacia</div><div class="v f d">${m(d.farm)}</div><div class="s">${d.ventas} venta${d.ventas === 1 ? '' : 's'} · ${d.pzas} pieza${d.pzas === 1 ? '' : 's'}</div></div>
  <div class="k"><div class="l">Consultas</div><div class="v d">${d.consultas}</div><div class="s">${d.nPrimera} primera vez · ${d.nSub} subsec.</div></div>
@@ -9319,13 +9460,26 @@ function renderCierre(){
     const cid = 'f' + f.id;
     farmPagosDe(f).forEach(pg => sumaMedio(d, medioCanon(pg.medio), pg.monto, pg.primero, cid, pnombre, true));
   });
+  // Rentas: ingreso de NovaHouse (no de una persona); con filtro de personal no se suman.
+  const rentas = personaFiltro ? [] : CIERRE_RENTAS;
+  const ingresoRenta = rentas.reduce((a, r) => a + Number(r.monto || 0), 0);
+  rentas.forEach(r => {
+    const md = medioCanon(r.medio_pago) || r.medio_pago || 'Sin medio';
+    if(!porMedio[md]) porMedio[md] = { total:0, serv:0, farm:0, consultas:new Set(), porDoctor:{} };
+    const pm = porMedio[md]; pm.total += Number(r.monto || 0); pm.serv += Number(r.monto || 0); pm.consultas.add('r' + r.id);
+    pm.porDoctor['🏠 Rentas'] = (pm.porDoctor['🏠 Rentas'] || 0) + Number(r.monto || 0);
+  });
   Object.values(porDoctor).forEach(d=>{ d.pacientes.forEach(p=>{ p.detalle = p.servicios.join(', ') || '—'; }); });
   Object.values(porMedio).forEach(m=>{ m.count = m.consultas.size; });
 
-  const ingresoTotal = ingresoServ + ingresoFarm;
+  const ingresoTotal = ingresoServ + ingresoFarm + ingresoRenta;
   const nConsultas = consultasVistas.size;
   const pct = (v) => ingresoTotal > 0 ? Math.round(v / ingresoTotal * 100) : 0;
   document.getElementById('cierre-kpi-total').textContent = fmtMoney(ingresoTotal);
+  document.getElementById('cierre-kpi-total-s').textContent = ingresoRenta > 0 ? 'servicios + farmacia + rentas' : 'servicios + farmacia';
+  document.getElementById('cierre-kpi-renta-card').style.display = ingresoRenta > 0 ? '' : 'none';
+  document.getElementById('cierre-kpi-renta').textContent = fmtMoney(ingresoRenta);
+  document.getElementById('cierre-kpi-renta-s').textContent = rentas.length + ' cobro' + (rentas.length === 1 ? '' : 's') + ' · ' + pct(ingresoRenta) + '% del ingreso';
   document.getElementById('cierre-kpi-serv').textContent = fmtMoney(ingresoServ);
   document.getElementById('cierre-kpi-serv-s').textContent = ingresoFarm > 0 ? pct(ingresoServ) + '% del ingreso · ' + nConsultas + ' consulta(s)' : nConsultas + ' consulta(s)';
   document.getElementById('cierre-kpi-farm').textContent = fmtMoney(ingresoFarm);
@@ -9342,6 +9496,7 @@ function renderCierre(){
   renderCierrePorDoctor(porDoctor);
   renderCierrePorMedio(porMedio, ingresoTotal, ingresoFarm > 0);
   renderCierreFarmacia(farmFilas, ingresoFarm, pzasFarm);
+  renderCierreRentas(rentas);
 }
 
 function renderCierrePorDoctor(porDoctor){
@@ -9575,7 +9730,11 @@ async function cargarDashboard(){
     if(hasta) qf = qf.lte('fecha', hasta);
   }
 
-  const [{ data, error }, gres, fres] = await Promise.all([q, qg || Promise.resolve({ data:[], error:null }), qf || Promise.resolve({ data:[], error:null })]);
+  let qr = sb.from('rentas_cobros').select('fecha,monto').order('fecha', { ascending:true }).limit(2000);
+  if(desde) qr = qr.gte('fecha', desde);
+  if(hasta) qr = qr.lte('fecha', hasta);
+  const [{ data, error }, gres, fres, rres] = await Promise.all([q, qg || Promise.resolve({ data:[], error:null }), qf || Promise.resolve({ data:[], error:null }), qr]);
+  DASH_RENTAS = rres.error ? [] : (rres.data || []);
   if(miReqId !== dashReqId) return; // el usuario ya cambió los filtros mientras esto cargaba: descartar resultado obsoleto
   if(error){
     console.error('[NovaHouse] Error cargando dashboard:', error);
@@ -9626,8 +9785,9 @@ function renderDashboard(){
   });
   const consultasCount = DASH_ROWS.length;
   const ticketProm = consultasCount ? ingresoTotal / consultasCount : 0;
+  const dashRentaTot = dashRentasAplican() ? DASH_RENTAS.reduce((a, r) => a + Number(r.monto || 0), 0) : 0;
 
-  document.getElementById('dash-kpi-total').textContent = fmtMoney(ingresoTotal);
+  document.getElementById('dash-kpi-total').textContent = fmtMoney(ingresoTotal + dashRentaTot);
   document.getElementById('dash-kpi-pacientes').textContent = String(pacientesSet.size);
   document.getElementById('dash-kpi-ticket').textContent = fmtMoney(ticketProm);
 
@@ -9902,6 +10062,7 @@ function dashProdDe(doc){
   // Lo que le corresponde a la doctora por sus servicios (% del catálogo) + venta de farmacia que generó
   return DASH_PROD.filter(r => r.atiendeId === doc.id).reduce((a,r)=> a + r.comDoctor, 0) + dashFarmDe(doc.id);
 }
+function dashRentasAplican(){ return !document.getElementById('dash-doctor').value && !document.getElementById('dash-tipo').value; }
 function dashFinDatos(ingresoLegacy){
   const doctorId = document.getElementById('dash-doctor').value;
   const porFecha = {};
@@ -9918,8 +10079,9 @@ function dashFinDatos(ingresoLegacy){
     label = 'Productividad'; sub = farmTot > 0 ? 'lo que le corresponde (% por servicio) + farmacia' : 'lo que le corresponde (% por servicio)';
   } else {
     DASH_ROWS.forEach(r => add(r.fecha, Number(r.monto || 0) + Number(r.monto_2 || 0), 0));
-    ing = ingresoLegacy + farmTot; label = 'Ingreso total';
-    sub = farmTot > 0 ? 'Servicios + farmacia' : DASH_ROWS.length + ' consultas';
+    const rentTot = dashRentasAplican() ? DASH_RENTAS.reduce((a, r) => { add(r.fecha, Number(r.monto || 0), 0); return a + Number(r.monto || 0); }, 0) : 0;
+    ing = ingresoLegacy + farmTot + rentTot; label = 'Ingreso total';
+    sub = (farmTot > 0 ? 'Servicios + farmacia' : DASH_ROWS.length + ' consultas') + (rentTot > 0 ? ' + rentas ' + fmtMoney0(rentTot) : '');
   }
   const gas = dashGastoDe(doctorId || null);
   return { ing, gas, mar: ing - gas, label, sub, porFecha };
@@ -9943,6 +10105,7 @@ function dashSpark(vals){
 //  · Suma al Ingreso total; su margen sale de los gastos de la categoría "Farmacia".
 // ============================================================
 let DASH_FARM = [];
+let DASH_RENTAS = [];
 const FARM_COL = '#38a169';
 
 function dashFarmFiltradas(){

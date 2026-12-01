@@ -2046,7 +2046,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 .cl-gh{background:var(--g1);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--g6);padding:6px 12px}
 .cl-dot{font-weight:700}.cl-dot.r{color:#B91C1C}.cl-dot.w{color:#B45309}
 .cl-av{flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#7D3C98,#A56CC1);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12.5px}
-.cl-av.renta{background:linear-gradient(135deg,#1B3A6B,#3B6BB5)}.cl-av.cli,.cl-av.sig{background:linear-gradient(135deg,#0B6B6B,#2ABFBF)}
+.cl-av.cos{background:linear-gradient(135deg,#B4557E,#D98BB0)}.cl-av.renta{background:linear-gradient(135deg,#1B3A6B,#3B6BB5)}.cl-av.cli,.cl-av.sig{background:linear-gradient(135deg,#0B6B6B,#2ABFBF)}
 .cl-av.big{flex-basis:46px;width:46px;height:46px;border-radius:13px;font-size:15px}
 .chip.cl-ok{background:#DCFCE7;color:#166534}.chip.cl-bad{background:#FEE2E2;color:#B91C1C}.chip.cl-wa{background:#FEF3C7;color:#92400E}.chip.cl-nv{background:#E6ECFB;color:#1B3A6B}.chip.cl-te{background:#E0F7F7;color:#0B6B6B}
 .cl-der{min-width:0}
@@ -3355,7 +3355,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 // ============================================================
 // NovaHouse Consultas — cliente Supabase real
 // ============================================================
-const APP_VERSION = 'v2026.12.01-1';
+const APP_VERSION = 'v2026.12.01-2';
 console.log('[NovaHouse] versión', APP_VERSION);
 document.getElementById('app-version-tag').textContent = APP_VERSION;
 document.getElementById('app-version-foot').textContent = '· ' + APP_VERSION;
@@ -5206,7 +5206,7 @@ function comDocInfo(id){ return (CATALOGOS.personal || []).find(p => p.id === id
 // Fiscal: honorarios retienen ISR 10%, RESICO 1.25%. Con IVA: +16% y se retienen 2/3 del IVA (10.6667%).
 function comFiscal(personalId, base){
   const e = COM_ESQ[personalId];
-  if(!e || e.regimen === 'ninguno') return { esq: e || null, iva: 0, risr: 0, riva: 0, neto: base };
+  if(!e || e.regimen === 'ninguno' || e.regimen === 'nomina') return { esq: e || null, iva: 0, risr: 0, riva: 0, neto: base };
   const iva = e.con_iva ? base * 0.16 : 0, risr = base * (e.regimen === 'resico' ? 0.0125 : 0.10), riva = e.con_iva ? base * 0.16 * 2 / 3 : 0;
   return { esq: e, iva, risr, riva, neto: base + iva - risr - riva };
 }
@@ -5797,6 +5797,10 @@ async function cargarComisiones(){
     if(desde) qr = qr.gte('periodo', desde.slice(0, 7));
     if(hasta) qr = qr.lte('periodo', hasta.slice(0, 7));
     const rr = await qr; COM_RENTAS = rr.error ? [] : (rr.data || []); }
+  { const cosIds = (CATALOGOS.personal || []).filter(p => p.rol === 'cosmetologo').map(p => p.id); COM_FARM_COS = {};
+    if(cosIds.length){ let qf = sb.from('farmacia_ventas').select('doctor_id,monto').in('doctor_id', cosIds).limit(5000);
+      if(desde) qf = qf.gte('fecha', desde); if(hasta) qf = qf.lte('fecha', hasta);
+      const rf = await qf; (rf.data || []).forEach(v => COM_FARM_COS[v.doctor_id] = (COM_FARM_COS[v.doctor_id] || 0) + Number(v.monto || 0)); } }
   await comCargarEsquemas();
   await comCargarCierres();
   if(miReqId !== comReqId) return;
@@ -5825,7 +5829,7 @@ function comMesesPeriodo(rows){
 
 // Liquidación (layout "estado de cuenta"): lista de cuentas a la izquierda; a la derecha el resumen del periodo
 // (tabla tipo nómina) o el estado de cuenta de la doctora seleccionada.
-let COM_RENTAS = [];
+let COM_RENTAS = [], COM_FARM_COS = {};
 let COM_SEL = '__res', COM_MODO = 'serv', COM_CUENTAS = [], COM_TOT = null;
 function comCuentas(rows){
   const desdeCom = document.getElementById('com-desde').value;
@@ -5853,12 +5857,23 @@ function comCuentas(rows){
       nova: tipo === 'cli' ? lista.reduce((a, r) => a + r.comClinica, 0) : propNR.reduce((a, r) => a + r.comClinica, 0),
       refPag: tipo === 'cli' ? lista.reduce((a, r) => a + r.comDoctor, 0) : 0 };
   }).filter(Boolean);
-  const otros = rows.filter(r => !doctoresTodos.some(d => d.id === r.atiendeId));
+  const cosmTodas = (CATALOGOS.personal || []).filter(p => p.rol === 'cosmetologo');
+  cosmTodas.forEach(d => {
+    const e = COM_ESQ[d.id] || null, lista = rows.filter(r => r.atiendeId === d.id), farmV = COM_FARM_COS[d.id] || 0;
+    if(!lista.length && !farmV && !(e && Number(e.sueldo_quincenal) > 0 && personalVigente(d, desdeCom))) return;
+    const quinc = meses.length * 2, sueldo = (Number(e?.sueldo_quincenal) || 0) * quinc, ses = lista.length, xSes = Number(e?.monto_por_sesion) || 0;
+    const venta = lista.reduce((a, r) => a + r.monto, 0), pT = Number(e?.pct_tratamientos) || 0, pF = Number(e?.pct_farmacia) || 0;
+    const comT = venta * pT, comF = farmV * pF, total = Math.round((sueldo + ses * xSes + comT + comF) * 100) / 100;
+    cuentas.push({ id: d.id, d, tipo: 'cos', lista, propios: lista, refs: [], cobP: venta, comP: 0, refM: 0, comR: 0, term: 0, renta: 0, rentaPend: 0, bruta: total,
+      f: { esq: e, iva: 0, risr: 0, riva: 0, neto: total }, e, estado: !e ? 'sinesq' : e.csf === 'falta' ? 'falta' : e.csf === 'sin_dato' ? 'conf' : 'ok',
+      prod: venta, nova: lista.reduce((a, r) => a + r.comClinica, 0), refPag: 0, cos: { quinc, sueldo, ses, xSes, venta, pT, comT, farmV, pF, comF } });
+  });
+  const otros = rows.filter(r => !doctoresTodos.some(d => d.id === r.atiendeId) && !cosmTodas.some(d => d.id === r.atiendeId));
   if(otros.length){
     const prod = otros.reduce((a, r) => a + r.monto, 0);
     cuentas.push({ id: '__otros', d: { id: '__otros', nombre: 'Otro personal', especialidad: 'Personal que no es doctora' }, tipo: 'cli', lista: otros, propios: otros, refs: [], cobP: prod, comP: 0, refM: 0, comR: 0, term: 0, renta: 0, bruta: 0, f: { esq: null, iva: 0, risr: 0, riva: 0, neto: 0 }, e: null, estado: 'cli', prod, nova: otros.reduce((a, r) => a + r.comClinica, 0), refPag: otros.reduce((a, r) => a + r.comDoctor, 0) });
   }
-  const orden = { pct: 0, renta: 1, cli: 2 };
+  const orden = { pct: 0, renta: 1, cos: 2, cli: 3 };
   cuentas.sort((a, b) => orden[a.tipo] - orden[b.tipo] || b.f.neto - a.f.neto || b.prod - a.prod);
   return { cuentas, meses };
 }
@@ -5867,7 +5882,7 @@ function comEstadoChip(c){
 }
 const comSinDr = n => String(n || '').replace(/^Dra?\.\s*/i, '');
 const comIni = n => comSinDr(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-const comRegTxt = e => !e ? 'Sin esquema fiscal' : e.regimen === 'ninguno' ? 'Sin retenciones' : (e.regimen === 'resico' ? 'RESICO 1.25%' : 'Honorarios 10%') + (e.con_iva ? ' · con IVA' : '');
+const comRegTxt = e => !e ? 'Sin esquema fiscal' : e.regimen === 'nomina' ? 'Nómina (sueldos y salarios)' : e.regimen === 'ninguno' ? 'Sin retenciones' : (e.regimen === 'resico' ? 'RESICO 1.25%' : 'Honorarios 10%') + (e.con_iva ? ' · con IVA' : '');
 function comTag(r){
   if(r.esRenta) return '<span class="cl-tg rt">Renta · cobra ella</span>';
   if(String(r.regla || '').startsWith('Sin %')) return '<span class="cl-tg wa">⚠ Sin %</span>';
@@ -5923,7 +5938,7 @@ function comPintarLista(){
   const g = (t, L) => L.length ? `<div class="cl-gh">${t} · ${L.length}</div>${L.map(it).join('')}` : '';
   const pend = cs.filter(c => ['falta', 'conf', 'sinesq'].includes(c.estado) && c.bruta > 0).length;
   document.getElementById('com-lst').innerHTML = `<button type="button" class="cl-it res${COM_SEL === '__res' ? ' on' : ''}" data-csel="__res"><div class="cl-av sig">Σ</div><span class="tx"><b>Resumen del periodo</b><small>${cs.length} cuenta${cs.length === 1 ? '' : 's'}${pend ? ` · <span class="cl-dot r">${pend} pendiente${pend === 1 ? '' : 's'}</span>` : ''}</small></span><span class="v">${fmtMoney0(T.neto)}<small>a pagar</small></span></button>`
-    + g('A pagar', cs.filter(c => c.tipo === 'pct')) + g('Renta fija', cs.filter(c => c.tipo === 'renta')) + g('Clínica', cs.filter(c => c.tipo === 'cli'))
+    + g('A pagar', cs.filter(c => c.tipo === 'pct')) + g('Renta fija', cs.filter(c => c.tipo === 'renta')) + g('Cosmetólogas', cs.filter(c => c.tipo === 'cos')) + g('Clínica', cs.filter(c => c.tipo === 'cli'))
     + (cs.length ? '' : '<div class="empty-note">Sin servicios en este periodo.</div>');
 }
 function comPintarNomina(){
@@ -5952,7 +5967,15 @@ function comPintarDerecha(){
   const ln = (t, v, cls) => `<div class="ln ${cls || ''}"><span>${t}</span><b>${v}</b></div>`;
   const menos = v => '-' + $(v);
   let wf = '';
-  if(c.tipo === 'cli'){
+  if(c.tipo === 'cos'){
+    const k = c.cos;
+    wf = ln(`Sueldo fijo (${k.quinc} quincena${k.quinc === 1 ? '' : 's'} × ${$(Number(e?.sueldo_quincenal) || 0)})`, $(k.sueldo))
+      + ln(`Sesiones realizadas (${k.ses} × ${$(k.xSes)})`, '+' + $(k.ses * k.xSes))
+      + (k.pT ? ln(`${fmtPct(k.pT * 100)}% de tratamientos (venta ${$(k.venta)})`, '+' + $(k.comT)) : '')
+      + (k.pF ? ln(`${fmtPct(k.pF * 100)}% de farmacia (venta ${$(k.farmV)})`, '+' + $(k.comF)) : '')
+      + `<div class="ln tot"><span>Total a pagar</span><b>${$(c.f.neto)}</b></div>`
+      + `<p class="cl-rg" style="margin:8px 0 0">Nómina (sueldos y salarios): las retenciones de ISR e IMSS van en su recibo de nómina.</p>`;
+  } else if(c.tipo === 'cli'){
     wf = ln(`Cobrado a pacientes (${c.lista.length})`, $(c.prod)) + (c.refPag ? ln('Comisión a doctoras por referidos', menos(c.refPag), 'sub') : '') + `<div class="ln tot"><span>Para NovaHouse</span><b class="te">${$(c.nova)}</b></div>`;
   } else {
     if(c.tipo === 'renta'){
@@ -5978,12 +6001,21 @@ function comPintarDerecha(){
   const sinL = c.propios.filter(r => !r.esRenta && String(r.regla || '').startsWith('Sin %')), sinM = sinL.reduce((a, r) => a + r.monto, 0);
   const conM = c.cobP - sinM, pcC = conM ? c.comP / conM : 0, w = v => (c.cobP ? v / c.cobP * 100 : 0).toFixed(1) + '%';
   const sinNom = [...new Set(sinL.map(r => tkNomServ(r.servicio)))];
-  const lado = `${c.tipo !== 'cli' && c.cobP ? `<div class="bx"><small>Reparto de sus servicios</small><div class="cl-bar2"><span style="width:${w(c.comP)}">${c.comP / c.cobP >= .12 ? fmtPct(pcC * 100) + '%' : ''}</span><span class="n" style="flex:0 0 ${w(conM - c.comP)}">${(conM - c.comP) / c.cobP >= .12 ? fmtPct(100 - pcC * 100) + '%' : ''}</span>${sinM ? `<span class="s" style="flex:1" title="Sin % configurado">${sinM / c.cobP >= .08 ? 'Sin %' : ''}</span>` : ''}</div><div class="lg"><span>Ella ${$(c.comP)}</span><span>NovaHouse ${$(c.nova)}</span></div>${sinM ? `<div class="cl-sinp">⚠ ${$(sinM)} en ${sinL.length} servicio${sinL.length === 1 ? '' : 's'} sin % (${E(sinNom.join(', '))}) quedan 100% en NovaHouse. Configúralo en ⚙️ Esquemas por doctora.</div>` : ''}</div>` : ''}
+  const lado = `${c.tipo !== 'cli' && c.tipo !== 'cos' && c.cobP ? `<div class="bx"><small>Reparto de sus servicios</small><div class="cl-bar2"><span style="width:${w(c.comP)}">${c.comP / c.cobP >= .12 ? fmtPct(pcC * 100) + '%' : ''}</span><span class="n" style="flex:0 0 ${w(conM - c.comP)}">${(conM - c.comP) / c.cobP >= .12 ? fmtPct(100 - pcC * 100) + '%' : ''}</span>${sinM ? `<span class="s" style="flex:1" title="Sin % configurado">${sinM / c.cobP >= .08 ? 'Sin %' : ''}</span>` : ''}</div><div class="lg"><span>Ella ${$(c.comP)}</span><span>NovaHouse ${$(c.nova)}</span></div>${sinM ? `<div class="cl-sinp">⚠ ${$(sinM)} en ${sinL.length} servicio${sinL.length === 1 ? '' : 's'} sin % (${E(sinNom.join(', '))}) quedan 100% en NovaHouse. Configúralo en ⚙️ Esquemas por doctora.</div>` : ''}</div>` : ''}
     <div class="bx"><small>Movimiento</small><div class="cl-rg"><b>${c.lista.length}</b> servicio${c.lista.length === 1 ? '' : 's'} · <b>${pacientes}</b> paciente${pacientes === 1 ? '' : 's'}${c.refs.length ? ` · <b>${c.refs.length}</b> referido${c.refs.length === 1 ? '' : 's'}` : ''}</div></div>
     ${c.estado === 'falta' ? '<div class="bx bad"><small>No pagar todavía</small><div class="cl-rg">Falta su Constancia de Situación Fiscal. Captúrala en ⚙️ Esquemas por doctora.</div></div>' : c.estado === 'conf' || c.estado === 'sinesq' ? `<div class="bx wa"><small>Revisar antes de pagar</small><div class="cl-rg">${c.estado === 'conf' ? 'Su CSF está sin confirmar.' : 'No tiene esquema fiscal; se calcula sin retenciones.'} Revísalo en ⚙️ Esquemas por doctora.</div></div>` : ''}`;
   // Servicios
   let tabla;
-  if(COM_MODO === 'serv'){
+  if(c.tipo === 'cos'){
+    const k = c.cos, toca = r => k.xSes + r.monto * k.pT;
+    if(COM_MODO === 'serv'){
+      const g = {}; c.lista.forEach(r => { const o = g[r.servicio] || (g[r.servicio] = { s: r.servicio, n: 0, m: 0 }); o.n++; o.m += r.monto; });
+      tabla = `<table class="cl-mini"><thead><tr><th>Tratamiento</th><th class="num">Sesiones</th><th class="num">Venta</th><th class="num">Le toca</th></tr></thead><tbody>${Object.values(g).sort((a, b) => b.m - a.m).map(o => `<tr><td>${E(o.s)}</td><td class="num">${o.n}</td><td class="num">${$(o.m)}</td><td class="num"><b>${$(o.n * k.xSes + o.m * k.pT)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="cl-mut">Sin sesiones registradas a su nombre en el periodo.</td></tr>'}</tbody></table>`;
+    } else {
+      const fc = f => { const x = String(f || '').split('-'); return x.length === 3 ? `${x[2]}/${x[1]}/${x[0].slice(2)}` : f; };
+      tabla = `<table class="cl-mini"><thead><tr><th>Fecha</th><th>Paciente</th><th>Tratamiento</th><th class="num">Venta</th><th class="num">Le toca</th></tr></thead><tbody>${c.lista.slice().sort((a, b) => a.fecha < b.fecha ? 1 : -1).map(r => `<tr><td>${fc(r.fecha)}</td><td>${E(r.pacienteNombre)}</td><td>${E(r.servicio)}</td><td class="num">${$(r.monto)}</td><td class="num"><b>${$(toca(r))}</b></td></tr>`).join('') || '<tr><td colspan="5" class="cl-mut">Sin sesiones registradas a su nombre en el periodo.</td></tr>'}</tbody></table>`;
+    }
+  } else if(COM_MODO === 'serv'){
     const g = {}; c.lista.forEach(r => { const k = r.servicio + '|' + r.tipo + '|' + (r.esRenta ? 'r' : '') + '|' + r.regla; const o = g[k] || (g[k] = { r, n: 0, m: 0, d: 0, nh: 0 }); o.n++; o.m += r.monto; o.d += r.esRenta ? 0 : r.comDoctor; o.nh += r.esRenta ? 0 : r.comClinica; });
     tabla = `<table class="cl-mini"><thead><tr><th>Servicio</th><th class="num">Veces</th><th class="num">Cobrado</th><th class="cl-hm">Regla</th><th class="num">${c.tipo === 'cli' ? 'Doctoras' : 'Le toca'}</th><th class="num cl-hm">NovaHouse</th></tr></thead><tbody>${Object.values(g).sort((a, b) => b.d - a.d || b.m - a.m).map(o => `<tr><td>${E(o.r.servicio)}</td><td class="num">${o.n}</td><td class="num">${$(o.m)}</td><td class="cl-hm">${comTag(o.r)}</td><td class="num"><b>${o.r.esRenta ? '—' : $(o.d)}</b></td><td class="num cl-hm">${o.r.esRenta ? '—' : $(o.nh)}</td></tr>`).join('')}</tbody></table>`;
   } else {
@@ -5991,7 +6023,7 @@ function comPintarDerecha(){
     const fc = f => { const x = String(f || '').split('-'); return x.length === 3 ? `${x[2]}/${x[1]}/${x[0].slice(2)}` : f; };
     tabla = `<table class="cl-mini"><thead><tr><th>Fecha</th><th>Paciente</th><th>Servicio</th>${conAt ? `<th class="cl-hm">${c.tipo === 'cli' ? 'Doctora del paciente' : 'Atendió'}</th>` : ''}<th class="num cl-hm">Cobrado</th><th class="cl-hm">Regla</th><th class="num">${c.tipo === 'cli' ? 'Doctora' : 'Le toca'}</th><th class="num cl-hm">NovaHouse</th></tr></thead><tbody>${c.lista.slice().sort((a, b) => a.fecha < b.fecha ? 1 : -1).map(r => `<tr><td>${fc(r.fecha)}</td><td>${E(r.pacienteNombre)}</td><td>${E(r.servicio)}</td>${conAt ? `<td class="cl-hm">${E(comSinDr(c.tipo === 'cli' ? (r.duenoNombre || '—') : r.atiendeNombre))}</td>` : ''}<td class="num cl-hm">${$(r.monto)}</td><td class="cl-hm">${comTag(r)}</td><td class="num"><b>${r.esRenta ? '—' : $(r.comDoctor)}</b></td><td class="num cl-hm">${r.esRenta ? '—' : $(r.comClinica)}</td></tr>`).join('')}</tbody></table>`;
   }
-  const puedePdf = c.tipo !== 'cli' && c.bruta > 0;
+  const puedePdf = c.tipo !== 'cli' && c.tipo !== 'cos' && c.bruta > 0;
   box.innerHTML = `<div class="cl-edo"><div class="cl-edo-h"><div class="cl-av big ${c.tipo}">${E(c.id === '__otros' ? 'OP' : comIni(c.d.nombre))}</div><div class="tt"><h3>${E(c.d.nombre)}</h3><small>${E(c.d.especialidad || (c.tipo === 'cli' ? 'Servicios de la clínica' : ''))}${c.tipo !== 'cli' ? ' · ' + comRegTxt(e) : ''}</small></div>
       <div class="acts">${comEstadoChip(c)}${puedePdf ? `<button type="button" class="btn-sm cl-pdf" data-cpdf="${E(c.id)}">⬇ Flash report</button>` : ''}</div></div>
     <div class="cl-edo-b"><div class="cl-wf">${wf}</div><div class="cl-pie">${lado}</div></div>

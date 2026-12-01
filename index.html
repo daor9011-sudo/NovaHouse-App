@@ -2569,7 +2569,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
             <div class="com-todo-note">Todo el historial · sin filtro de fechas</div>
           </div>
         </div>
-        <div class="com-acts" id="com-acts"><button type="button" class="com-ab" id="com-btn-rep">⬇ Reporte PDF</button><button type="button" class="com-ab" id="com-btn-esq">⚙️ Esquemas por doctora</button></div>
+        <div class="com-acts" id="com-acts"><button type="button" class="com-ab" id="com-btn-rep">⚡ Flash report</button><button type="button" class="com-ab" id="com-btn-esq">⚙️ Esquemas por doctora</button></div>
       </div>
 
       <div class="cc-bar" id="com-cierre-bar" style="display:none"></div>
@@ -2867,9 +2867,9 @@ body:has(#app-view.act) #app-version-tag{display:none}
       </div>
     </div>
     <div class="fr-modal" id="com-rep-modal" role="dialog" aria-label="Reporte de comisiones"><div class="fr-box">
-      <div class="fr-mh"><div><b>⬇ Reporte de comisiones</b><small>Periodo: <span id="com-rep-per"></span> · se descarga en PDF directo</small></div><button type="button" data-cerrar aria-label="Cerrar">✕</button></div>
-      <div class="fr-alc"><button type="button" class="all"><span>📚</span><b>Reporte completo</b><small>Resumen, estado de cuenta de cada doctora y esquemas</small></button></div>
-      <div class="fr-ml">Estado de cuenta individual</div>
+      <div class="fr-mh"><div><b>⚡ Flash report de comisiones</b><small>Periodo: <span id="com-rep-per"></span> · se descarga en PDF directo</small></div><button type="button" data-cerrar aria-label="Cerrar">✕</button></div>
+      <div class="fr-alc"><button type="button" class="all"><span>📚</span><b>General</b><small>Resumen del periodo, estado de cuenta de cada doctora y cosmetóloga, y esquemas</small></button></div>
+      <div class="fr-ml">Por doctora o cosmetóloga</div>
       <div class="fr-alc" id="com-rep-docs"></div>
     </div></div>
     <div class="fr-modal" id="com-esq-modal" role="dialog" aria-label="Esquemas de comisión"><div class="fr-box ce-box">
@@ -3368,7 +3368,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 // ============================================================
 // NovaHouse Consultas — cliente Supabase real
 // ============================================================
-const APP_VERSION = 'v2026.12.01-4';
+const APP_VERSION = 'v2026.12.01-5';
 console.log('[NovaHouse] versión', APP_VERSION);
 document.getElementById('app-version-tag').textContent = APP_VERSION;
 document.getElementById('app-version-foot').textContent = '· ' + APP_VERSION;
@@ -5394,17 +5394,20 @@ function comReporteHtml(soloId){
   const reg = e => !e ? '—' : e.regimen === 'resico' ? 'RESICO' : e.regimen === 'honorarios' ? 'Honorarios' : 'Sin retención';
   const sinCsf = act.filter(x => x.e?.csf === 'falta'), sinDato = act.filter(x => !x.e || x.e.csf === 'sin_dato'), rentas = liq.filter(x => x.renta.length);
   const mxc = Math.max(1, ...act.map(x => x.cob));
+  const cosA = (COM_CUENTAS || []).filter(c => c.tipo === 'cos' && c.bruta > 0), rentaC = (COM_CUENTAS || []).filter(c => c.tipo === 'renta' && c.renta > 0);
+  const TCOS = cosA.reduce((a, c) => a + c.f.neto, 0);
+  const cosSec = cosA.length ? `<div>${nrSec('Cosmetólogas · nómina', 'sueldo + sesiones de cabina + %')}<table class="nr-t cm-t"><thead><tr><th>Cosmetóloga</th><th class="num">Sueldo</th><th class="num">Sesiones</th><th class="num">% de venta</th><th class="num">Total a pagar</th></tr></thead><tbody>${cosA.map(c => { const k = c.cos; return `<tr><td><b>${E(String(c.d.nombre).replace(/^Cosm\.\s*/, ''))}</b><small>${k.quinc} quincenas · nómina</small></td><td class="num">${$(k.sueldo)}</td><td class="num">${k.ses} · ${$(k.ses * k.xSes)}</td><td class="num">${k.pT ? fmtPct(k.pT * 100) + '% · ' + $(k.comT) : k.pF ? fmtPct(k.pF * 100) + '% · ' + $(k.comF) : '—'}</td><td class="num"><b>${$(c.f.neto)}</b></td></tr>`; }).join('')}</tbody></table></div>` : '';
   const nm = n => E(String(n).replace(/^Dra?\.\s*/i, ''));
   const resumen = `${nrHd('NovaHouse · Comisiones', 'Comisiones de', 'doctoras', E(titPer), rango + ' · generado ' + nrGen())}<div class="nr-bd">
    <div class="nr-ks">${nrKpi('Cobrado por servicios con comisión', $(TC), `${act.length} doctora${act.length === 1 ? '' : 's'} con comisión`, 'main')}${nrKpi('Comisión bruta doctoras', $(TB), TC ? Math.round(TB / TC * 100) + '% de lo cobrado' : '')}${nrKpi('Para NovaHouse', $(TC - TB), TC ? Math.round((TC - TB) / TC * 100) + '% de lo cobrado' : '')}${nrKpi('Retenciones (ISR + IVA)', $(TR), 'se enteran al SAT')}${nrKpi('Neto a pagar', $(TN), 'incluye IVA trasladado ' + $(TI))}</div>
    <div class="nr-al">
     <div class="nr-a r"><b>${sinCsf.length}</b><div><strong>Sin constancia fiscal (CSF)</strong><br>${sinCsf.length ? sinCsf.map(x => nm(x.d.nombre)).join(', ') + ' · no pagar sin CSF' : 'Todas las que cobran tienen CSF'}</div></div>
     <div class="nr-a w"><b>${sinDato.length}</b><div><strong>CSF o esquema sin confirmar</strong><br>${sinDato.length ? sinDato.map(x => nm(x.d.nombre)).join(', ') : 'Todo confirmado'}</div></div>
-    <div class="nr-a o"><b>${rentas.length}</b><div><strong>Renta fija (consultas no comisionan)</strong><br>${rentas.length ? rentas.map(x => nm(x.d.nombre) + ' · ' + $(x.d.renta_mensual || 0)).join(', ') : '—'}</div></div></div>
+    <div class="nr-a o"><b>${rentaC.length}</b><div><strong>Renta fija</strong><br>${rentaC.length ? rentaC.map(c => nm(c.d.nombre) + ' · ' + $(c.renta) + (c.rentaPend > 0 ? ' · <u>pendiente ' + $(c.rentaPend) + '</u>' : ' · cobrada ✓')).join(', ') : '—'}</div></div></div>
    <div>${nrSec('Comisión por doctora', 'morado = doctora · gris = NovaHouse')}<div class="cm-bars">${act.map(x => `<div class="cm-b"><span>${nm(x.d.nombre)}</span><div><i style="width:${(x.com / mxc * 100).toFixed(1)}%" class="d"></i><i style="width:${((x.cob - x.com) / mxc * 100).toFixed(1)}%" class="n"></i></div><b>${$(x.com)}</b></div>`).join('') || '<p class="nr-vacio">Sin comisiones en el periodo.</p>'}</div></div>
    <div>${nrSec('Resumen por doctora', E(rango))}<table class="nr-t cm-t"><thead><tr><th>Doctora</th><th class="num">Cobrado</th><th class="num">Comisión</th><th class="num">+ IVA</th><th class="num">− Retenciones</th><th class="num">Neto a pagar</th><th>CSF</th></tr></thead><tbody>
-    ${act.slice(0, 16).map(x => `<tr><td><b>${nm(x.d.nombre)}</b><small>${E(x.d.especialidad || '')} · ${reg(x.e)}${x.e?.con_iva ? ' · con IVA' : ''}</small></td><td class="num">${$(x.cob)}</td><td class="num">${$(x.com)}</td><td class="num">${x.f.iva ? $(x.f.iva) : '—'}</td><td class="num neg">${x.f.risr + x.f.riva ? '-' + $(x.f.risr + x.f.riva).slice(1) : '—'}</td><td class="num"><b>${$(x.f.neto)}</b></td><td>${csf(x.e)}</td></tr>`).join('')}</tbody></table>
-    <div class="nr-tot"><span>Total a pagar a doctoras · ${act.length}</span><b>${$(TN)}</b></div></div></div>`;
+    ${act.slice(0, cosA.length ? 12 : 16).map(x => `<tr><td><b>${nm(x.d.nombre)}</b><small>${E(x.d.especialidad || '')} · ${reg(x.e)}${x.e?.con_iva ? ' · con IVA' : ''}</small></td><td class="num">${$(x.cob)}</td><td class="num">${$(x.com)}</td><td class="num">${x.f.iva ? $(x.f.iva) : '—'}</td><td class="num neg">${x.f.risr + x.f.riva ? '-' + $(x.f.risr + x.f.riva).slice(1) : '—'}</td><td class="num"><b>${$(x.f.neto)}</b></td><td>${csf(x.e)}</td></tr>`).join('')}</tbody></table>
+    ${cosA.length ? '' : `<div class="nr-tot"><span>Total a pagar a doctoras · ${act.length}</span><b>${$(TN)}</b></div>`}</div>${cosSec}${cosA.length ? `<div class="nr-tot"><span>Total a pagar · ${act.length} doctoras ${$(TN)} + ${cosA.length} cosmetóloga${cosA.length === 1 ? '' : 's'} ${$(TCOS)}</span><b>${$(TN + TCOS)}</b></div>` : ''}</div>`;
   const edo = x => {
     const porSrv = {}; x.lista.forEach(r => { const k = r.servicio + '|' + (r.tipo === 'referido' ? 'ref' : 'p') + '|' + (r.pct ?? 'f'); const o = porSrv[k] || (porSrv[k] = { s: r.servicio, ref: r.tipo === 'referido', p: r.pct, regla: r.regla, q: 0, m: 0, c: 0 }); o.q++; o.m += r.monto; o.c += r.comDoctor; });
     const con = Object.values(porSrv).sort((a, b) => b.c - a.c);
@@ -5432,15 +5435,30 @@ function comReporteHtml(soloId){
    <table class="nr-t cm-t"><thead><tr><th>Doctora</th><th class="num">% consulta</th><th class="num">% referidos</th><th class="num">Reglas</th><th>Régimen</th><th>IVA</th><th>CSF</th></tr></thead><tbody>${cfgFilas.map(r => r[1]).join('')}</tbody></table>
    ${nrSec('Fiscal')}<ul class="nr-bul"><li>Honorarios: retención de ISR 10%. RESICO: 1.25%.</li><li>Si factura con IVA: se suma 16% y se retienen 2/3 del IVA (10.67%).</li></ul></div>`;
   let hojas;
-  if(soloId){ const x = liq.find(y => y.d.id === soloId && y.com > 0); hojas = x ? edo(x) : []; }
-  else hojas = [resumen, ...act.flatMap(edo), cfg];
+  const edoCos = c => {
+    const k = c.cos, e = c.e, g = {};
+    k.cab.forEach(x => { g[x.tratamiento] = (g[x.tratamiento] || 0) + (Number(x.cantidad) || 1); });
+    const filasCab = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([t, n]) => `<tr><td>${E(t)}</td><td class="num">${n}</td><td class="num">${$(n * k.xSes)}</td></tr>`).join('') || '<tr><td colspan="3">Sin sesiones en la bitácora.</td></tr>';
+    const pct = k.pT || k.pF, base = k.pT ? k.venta : k.farmV, comV = k.pT ? k.comT : k.comF;
+    const ven = c.lista.slice().sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+    const filasV = ven.slice(0, 16).map(r => `<tr><td>${fmtFechaCorta(r.fecha)}</td><td>${E(r.pacienteNombre)}</td><td>${E(r.servicio)}</td><td class="num">${$(r.monto)}</td><td class="num">${$(r.monto * (k.pT || 0), 2)}</td></tr>`).join('');
+    const csfTxt = !e ? 'sin esquema' : e.csf === 'ok' ? 'CSF ✓' : e.csf === 'falta' ? 'falta CSF' : 'CSF sin confirmar';
+    return [`${nrHds('Comisiones · NovaHouse', 'Liquidación · ' + E(c.d.nombre), E(titPer), 'Cosmetóloga · nómina')}<div class="nr-bd">
+     <div class="nr-ks">${nrKpi('Total a pagar', $(c.f.neto, 2), 'sueldo + sesiones + %', 'main')}${nrKpi('Sueldo fijo', $(k.sueldo), k.quinc + ' quincena' + (k.quinc === 1 ? '' : 's') + ' × ' + $(Number(e?.sueldo_quincenal) || 0))}${nrKpi('Sesiones de cabina', $(k.ses * k.xSes), k.ses + ' × ' + $(k.xSes))}${nrKpi(pct ? fmtPct(pct * 100) + '% de ' + (k.pT ? 'tratamientos' : 'farmacia') : '% de venta', $(comV, 2), 'venta ' + $(base))}${nrKpi('Régimen', 'Nómina', csfTxt)}</div>
+     <div class="nr-g2" style="grid-template-columns:1fr 1fr"><div>${nrSec('Sesiones por tratamiento')}<table class="nr-t"><thead><tr><th>Tratamiento</th><th class="num">Sesiones</th><th class="num">Importe</th></tr></thead><tbody>${filasCab}</tbody></table></div>
+      <div>${nrSec('Cálculo')}<table class="nr-t cm-f"><tbody><tr><td>Sueldo fijo</td><td class="num">${$(k.sueldo, 2)}</td></tr><tr><td>Sesiones de cabina (${k.ses} × ${$(k.xSes)})</td><td class="num">${$(k.ses * k.xSes, 2)}</td></tr>${pct ? `<tr><td>${fmtPct(pct * 100)}% de ${k.pT ? 'tratamientos' : 'farmacia'} (${$(base)})</td><td class="num">${$(comV, 2)}</td></tr>` : ''}<tr class="t"><td>Total a pagar</td><td class="num">${$(c.f.neto, 2)}</td></tr></tbody></table>
+      <p class="nr-note" style="margin-top:6px">Nómina (sueldos y salarios): las retenciones de ISR e IMSS van en su recibo de nómina.</p></div></div>
+     ${ven.length && k.pT ? `<div>${nrSec('Ventas con comisión', ven.length > 16 ? 'primeras 16 de ' + ven.length : ven.length + ' ventas')}<table class="nr-t"><thead><tr><th>Fecha</th><th>Paciente</th><th>Tratamiento</th><th class="num">Venta</th><th class="num">Comisión</th></tr></thead><tbody>${filasV}</tbody></table></div>` : ''}
+     <div class="cm-firma"><div>Elaboró · Administración</div><div>Recibí de conformidad · ${E(c.d.nombre)}</div></div></div>`];
+  };
+  if(soloId){ const cc = cosA.find(c => c.id === soloId); if(cc) hojas = edoCos(cc); else { const x = liq.find(y => y.d.id === soloId && y.com > 0); hojas = x ? edo(x) : []; } }
+  else hojas = [resumen, ...act.flatMap(edo), ...cosA.flatMap(edoCos), cfg];
   return { html: nrHojas(hojas), n: hojas.length };
 }
 function comRepAbrir(){
   const m = document.getElementById('com-rep-modal'); if(!m) return;
-  const docs = (CATALOGOS.personal || []).filter(p => p.rol === 'doctor' && p.esquema_pago !== 'clinica');
-  const conCom = docs.map(d => ({ d, c: COM_SERVICE_ROWS.filter(r => (r.benefId || r.atiendeId) === d.id && !r.esRenta).reduce((a, r) => a + r.comDoctor, 0) })).filter(x => x.c > 0).sort((a, b) => b.c - a.c);
-  document.getElementById('com-rep-docs').innerHTML = conCom.map(x => `<button type="button" data-doc="${esc2(x.d.id)}"><span>👩‍⚕️</span><b>${esc2(x.d.nombre)}</b><small>Estado de cuenta · comisión ${fmtMoney0(x.c)}</small></button>`).join('') || '<p class="iv-hint">Sin comisiones en el periodo seleccionado.</p>';
+  const conCom = (COM_CUENTAS || []).filter(c => (c.tipo === 'pct' || c.tipo === 'renta' || c.tipo === 'cos') && c.bruta > 0);
+  document.getElementById('com-rep-docs').innerHTML = conCom.map(c => `<button type="button" data-doc="${esc2(c.id)}"><span>${c.tipo === 'cos' ? '💆' : '👩‍⚕️'}</span><b>${esc2(c.d.nombre)}</b><small>${c.tipo === 'cos' ? 'Liquidación · total' : 'Estado de cuenta · neto'} ${fmtMoney0(c.f.neto)}</small></button>`).join('') || '<p class="iv-hint">Sin comisiones en el periodo seleccionado.</p>';
   document.getElementById('com-rep-per').textContent = document.getElementById('com-hero-per')?.textContent || '';
   m.classList.add('show');
 }
@@ -6042,7 +6060,7 @@ function comPintarDerecha(){
     const fc = f => { const x = String(f || '').split('-'); return x.length === 3 ? `${x[2]}/${x[1]}/${x[0].slice(2)}` : f; };
     tabla = `<table class="cl-mini"><thead><tr><th>Fecha</th><th>Paciente</th><th>Servicio</th>${conAt ? `<th class="cl-hm">${c.tipo === 'cli' ? 'Doctora del paciente' : 'Atendió'}</th>` : ''}<th class="num cl-hm">Cobrado</th><th class="cl-hm">Regla</th><th class="num">${c.tipo === 'cli' ? 'Doctora' : 'Le toca'}</th><th class="num cl-hm">NovaHouse</th></tr></thead><tbody>${c.lista.slice().sort((a, b) => a.fecha < b.fecha ? 1 : -1).map(r => `<tr><td>${fc(r.fecha)}</td><td>${E(r.pacienteNombre)}</td><td>${E(r.servicio)}</td>${conAt ? `<td class="cl-hm">${E(comSinDr(c.tipo === 'cli' ? (r.duenoNombre || '—') : r.atiendeNombre))}</td>` : ''}<td class="num cl-hm">${$(r.monto)}</td><td class="cl-hm">${comTag(r)}</td><td class="num"><b>${r.esRenta ? '—' : $(r.comDoctor)}</b></td><td class="num cl-hm">${r.esRenta ? '—' : $(r.comClinica)}</td></tr>`).join('')}</tbody></table>`;
   }
-  const puedePdf = c.tipo !== 'cli' && c.tipo !== 'cos' && c.bruta > 0;
+  const puedePdf = c.tipo !== 'cli' && c.bruta > 0;
   box.innerHTML = `<div class="cl-edo"><div class="cl-edo-h"><div class="cl-av big ${c.tipo}">${E(c.id === '__otros' ? 'OP' : comIni(c.d.nombre))}</div><div class="tt"><h3>${E(c.d.nombre)}</h3><small>${E(c.d.especialidad || (c.tipo === 'cli' ? 'Servicios de la clínica' : ''))}${c.tipo !== 'cli' ? ' · ' + comRegTxt(e) : ''}</small></div>
       <div class="acts">${comEstadoChip(c)}${puedePdf ? `<button type="button" class="btn-sm cl-pdf" data-cpdf="${E(c.id)}">⬇ Flash report</button>` : ''}</div></div>
     <div class="cl-edo-b"><div class="cl-wf">${wf}</div><div class="cl-pie">${lado}</div></div>

@@ -1978,7 +1978,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 .tk-paso2 .tk-p2-n{font-size:12px;color:var(--g6)}
 .tk-box.p2 .tk-body,.tk-box.p2 .tk-mf{display:none}
 /* Cobros de renta */
-.rr-bar{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.rr-bar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}
 .rr-btn{border:1.5px solid var(--g2);background:#fff;border-radius:10px;padding:8px 14px;font:700 13px var(--font-b);color:var(--navy);cursor:pointer;box-shadow:0 2px 8px rgba(11,22,40,.06)}.rr-btn:hover{border-color:var(--teal);background:#F2FBFA}
 .fr-modal .fr-box.rr-box{width:min(480px,100%);padding:0}
 .rr-mh{display:flex;gap:10px;align-items:flex-start;background:linear-gradient(135deg,#0B1628,#1B3A6B);color:#fff;padding:14px 18px;border-bottom:3px solid var(--teal)}.rr-mh b{display:block;font:800 17px var(--font-d)}.rr-mh small{opacity:.8;font-size:12px}
@@ -2280,7 +2280,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 
   <main class="appmain">
     <div class="card screen2 act reg-screen" id="app-screen-registro">
-      <div class="rr-bar" id="rr-bar" style="display:none"><button type="button" class="rr-btn" id="rr-btn">🏠 Cobro de renta</button></div>
+      <div class="rr-bar" id="rr-bar" style="display:none"><button type="button" class="rr-btn" id="cb-btn">💆 Sesión de cabina</button><button type="button" class="rr-btn" id="rr-btn">🏠 Cobro de renta</button></div>
       <div class="reg-pos" id="reg-form-grid">
         <div class="reg-col">
           <div class="reg-card reg-pac">
@@ -2878,6 +2878,19 @@ body:has(#app-view.act) #app-version-tag{display:none}
       <div class="ce-reglas" id="com-esq-reglas" style="display:none"></div>
       <button type="button" class="btn-sm" id="com-esq-guardar" style="width:100%;justify-content:center;margin-top:12px;background:var(--teal);border-color:var(--teal);color:#fff;padding:10px">✓ Guardar esquemas</button>
     </div></div>
+    <div class="fr-modal" id="cb-modal" role="dialog" aria-label="Registrar sesión de cabina"><div class="fr-box rr-box">
+      <div class="rr-mh"><div><b>💆 Sesión de cabina</b><small>Cada sesión que realiza una cosmetóloga (también de paquetes ya pagados). Cuenta para su pago por sesión.</small></div><button type="button" data-cb-x aria-label="Cerrar">✕</button></div>
+      <div class="rr-mb">
+        <label class="rr-f">Fecha<input type="date" id="cb-fecha"/></label>
+        <label class="rr-f">Cosmetóloga<select id="cb-cos"></select></label>
+        <label class="rr-f full">Paciente<input type="text" id="cb-pac" placeholder="Nombre de la paciente" autocomplete="off"/></label>
+        <label class="rr-f full">Tratamiento<input type="text" id="cb-trat" list="cb-trat-l" placeholder="Ej. Emsella" autocomplete="off"/><datalist id="cb-trat-l"></datalist></label>
+        <label class="rr-f">Sesión <small>(opcional)</small><input type="text" id="cb-ses" placeholder="Ej. 3 de 8" maxlength="20"/></label>
+        <label class="rr-f">Nota <small>(opcional)</small><input type="text" id="cb-nota" maxlength="140"/></label>
+        <label class="rr-chk" style="grid-column:1/-1"><input type="checkbox" id="cb-otra" checked/> Registrar otra al guardar</label>
+      </div>
+      <div class="rr-mf"><button type="button" class="btn-sm btn-outline" data-cb-x>Cerrar</button><button type="button" class="btn-sm btn-teal" id="cb-guardar">✓ Guardar sesión</button></div>
+    </div></div>
     <div class="fr-modal" id="rr-modal" role="dialog" aria-label="Registrar cobro de renta"><div class="fr-box rr-box">
       <div class="rr-mh"><div><b>🏠 Registrar cobro de renta</b><small>Cuenta como ingreso de NovaHouse el día que se cobra. No es paciente ni consulta.</small></div><button type="button" data-rr-x aria-label="Cerrar">✕</button></div>
       <div class="rr-mb">
@@ -3355,7 +3368,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 // ============================================================
 // NovaHouse Consultas — cliente Supabase real
 // ============================================================
-const APP_VERSION = 'v2026.12.01-2';
+const APP_VERSION = 'v2026.12.01-4';
 console.log('[NovaHouse] versión', APP_VERSION);
 document.getElementById('app-version-tag').textContent = APP_VERSION;
 document.getElementById('app-version-foot').textContent = '· ' + APP_VERSION;
@@ -5797,6 +5810,9 @@ async function cargarComisiones(){
     if(desde) qr = qr.gte('periodo', desde.slice(0, 7));
     if(hasta) qr = qr.lte('periodo', hasta.slice(0, 7));
     const rr = await qr; COM_RENTAS = rr.error ? [] : (rr.data || []); }
+  { let qc = sb.from('cabina_sesiones').select('*').order('fecha', { ascending: false }).limit(3000);
+    if(desde) qc = qc.gte('fecha', desde); if(hasta) qc = qc.lte('fecha', hasta);
+    const rc = await qc; COM_CABINA = rc.error ? [] : (rc.data || []); }
   { const cosIds = (CATALOGOS.personal || []).filter(p => p.rol === 'cosmetologo').map(p => p.id); COM_FARM_COS = {};
     if(cosIds.length){ let qf = sb.from('farmacia_ventas').select('doctor_id,monto').in('doctor_id', cosIds).limit(5000);
       if(desde) qf = qf.gte('fecha', desde); if(hasta) qf = qf.lte('fecha', hasta);
@@ -5829,7 +5845,7 @@ function comMesesPeriodo(rows){
 
 // Liquidación (layout "estado de cuenta"): lista de cuentas a la izquierda; a la derecha el resumen del periodo
 // (tabla tipo nómina) o el estado de cuenta de la doctora seleccionada.
-let COM_RENTAS = [], COM_FARM_COS = {};
+let COM_RENTAS = [], COM_FARM_COS = {}, COM_CABINA = [];
 let COM_SEL = '__res', COM_MODO = 'serv', COM_CUENTAS = [], COM_TOT = null;
 function comCuentas(rows){
   const desdeCom = document.getElementById('com-desde').value;
@@ -5860,13 +5876,14 @@ function comCuentas(rows){
   const cosmTodas = (CATALOGOS.personal || []).filter(p => p.rol === 'cosmetologo');
   cosmTodas.forEach(d => {
     const e = COM_ESQ[d.id] || null, lista = rows.filter(r => r.atiendeId === d.id), farmV = COM_FARM_COS[d.id] || 0;
-    if(!lista.length && !farmV && !(e && Number(e.sueldo_quincenal) > 0 && personalVigente(d, desdeCom))) return;
-    const quinc = meses.length * 2, sueldo = (Number(e?.sueldo_quincenal) || 0) * quinc, ses = lista.length, xSes = Number(e?.monto_por_sesion) || 0;
+    const cab = COM_CABINA.filter(x => x.personal_id === d.id);
+    if(!lista.length && !farmV && !cab.length && !(e && Number(e.sueldo_quincenal) > 0 && personalVigente(d, desdeCom))) return;
+    const quinc = meses.length * 2, sueldo = (Number(e?.sueldo_quincenal) || 0) * quinc, ses = cab.reduce((a, x) => a + (Number(x.cantidad) || 1), 0), xSes = Number(e?.monto_por_sesion) || 0;
     const venta = lista.reduce((a, r) => a + r.monto, 0), pT = Number(e?.pct_tratamientos) || 0, pF = Number(e?.pct_farmacia) || 0;
     const comT = venta * pT, comF = farmV * pF, total = Math.round((sueldo + ses * xSes + comT + comF) * 100) / 100;
     cuentas.push({ id: d.id, d, tipo: 'cos', lista, propios: lista, refs: [], cobP: venta, comP: 0, refM: 0, comR: 0, term: 0, renta: 0, rentaPend: 0, bruta: total,
       f: { esq: e, iva: 0, risr: 0, riva: 0, neto: total }, e, estado: !e ? 'sinesq' : e.csf === 'falta' ? 'falta' : e.csf === 'sin_dato' ? 'conf' : 'ok',
-      prod: venta, nova: lista.reduce((a, r) => a + r.comClinica, 0), refPag: 0, cos: { quinc, sueldo, ses, xSes, venta, pT, comT, farmV, pF, comF } });
+      prod: venta, nova: lista.reduce((a, r) => a + r.comClinica, 0), refPag: 0, cos: { quinc, sueldo, ses, xSes, venta, pT, comT, farmV, pF, comF, cab } });
   });
   const otros = rows.filter(r => !doctoresTodos.some(d => d.id === r.atiendeId) && !cosmTodas.some(d => d.id === r.atiendeId));
   if(otros.length){
@@ -5970,7 +5987,7 @@ function comPintarDerecha(){
   if(c.tipo === 'cos'){
     const k = c.cos;
     wf = ln(`Sueldo fijo (${k.quinc} quincena${k.quinc === 1 ? '' : 's'} × ${$(Number(e?.sueldo_quincenal) || 0)})`, $(k.sueldo))
-      + ln(`Sesiones realizadas (${k.ses} × ${$(k.xSes)})`, '+' + $(k.ses * k.xSes))
+      + ln(`Sesiones de cabina (${k.ses} × ${$(k.xSes)})`, '+' + $(k.ses * k.xSes))
       + (k.pT ? ln(`${fmtPct(k.pT * 100)}% de tratamientos (venta ${$(k.venta)})`, '+' + $(k.comT)) : '')
       + (k.pF ? ln(`${fmtPct(k.pF * 100)}% de farmacia (venta ${$(k.farmV)})`, '+' + $(k.comF)) : '')
       + `<div class="ln tot"><span>Total a pagar</span><b>${$(c.f.neto)}</b></div>`
@@ -6007,14 +6024,16 @@ function comPintarDerecha(){
   // Servicios
   let tabla;
   if(c.tipo === 'cos'){
-    const k = c.cos, toca = r => k.xSes + r.monto * k.pT;
+    const k = c.cos, fc = f => { const x = String(f || '').split('-'); return x.length === 3 ? `${x[2]}/${x[1]}/${x[0].slice(2)}` : f; }, admin = MI_PERFIL?.rol === 'admin';
+    let cabT;
     if(COM_MODO === 'serv'){
-      const g = {}; c.lista.forEach(r => { const o = g[r.servicio] || (g[r.servicio] = { s: r.servicio, n: 0, m: 0 }); o.n++; o.m += r.monto; });
-      tabla = `<table class="cl-mini"><thead><tr><th>Tratamiento</th><th class="num">Sesiones</th><th class="num">Venta</th><th class="num">Le toca</th></tr></thead><tbody>${Object.values(g).sort((a, b) => b.m - a.m).map(o => `<tr><td>${E(o.s)}</td><td class="num">${o.n}</td><td class="num">${$(o.m)}</td><td class="num"><b>${$(o.n * k.xSes + o.m * k.pT)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="cl-mut">Sin sesiones registradas a su nombre en el periodo.</td></tr>'}</tbody></table>`;
+      const g = {}; k.cab.forEach(x => { g[x.tratamiento] = (g[x.tratamiento] || 0) + (Number(x.cantidad) || 1); });
+      cabT = `<table class="cl-mini"><thead><tr><th>Tratamiento</th><th class="num">Sesiones</th><th class="num">Le toca</th></tr></thead><tbody>${Object.entries(g).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<tr><td>${E(t)}</td><td class="num">${n}</td><td class="num"><b>${$(n * k.xSes)}</b></td></tr>`).join('') || '<tr><td colspan="3" class="cl-mut">Sin sesiones en la bitácora. Se registran en Registro → 💆 Sesión de cabina.</td></tr>'}</tbody></table>`;
     } else {
-      const fc = f => { const x = String(f || '').split('-'); return x.length === 3 ? `${x[2]}/${x[1]}/${x[0].slice(2)}` : f; };
-      tabla = `<table class="cl-mini"><thead><tr><th>Fecha</th><th>Paciente</th><th>Tratamiento</th><th class="num">Venta</th><th class="num">Le toca</th></tr></thead><tbody>${c.lista.slice().sort((a, b) => a.fecha < b.fecha ? 1 : -1).map(r => `<tr><td>${fc(r.fecha)}</td><td>${E(r.pacienteNombre)}</td><td>${E(r.servicio)}</td><td class="num">${$(r.monto)}</td><td class="num"><b>${$(toca(r))}</b></td></tr>`).join('') || '<tr><td colspan="5" class="cl-mut">Sin sesiones registradas a su nombre en el periodo.</td></tr>'}</tbody></table>`;
+      cabT = `<table class="cl-mini"><thead><tr><th>Fecha</th><th>Paciente</th><th>Tratamiento</th><th class="cl-hm">Sesión</th><th class="num">Le toca</th>${admin ? '<th></th>' : ''}</tr></thead><tbody>${k.cab.map(x => `<tr><td>${fc(x.fecha)}</td><td>${E(x.paciente_nombre)}</td><td>${E(x.tratamiento)}</td><td class="cl-hm">${E(x.sesion || '')}${(Number(x.cantidad) || 1) > 1 ? ` · ${x.cantidad} sesiones` : ''}</td><td class="num"><b>${$(k.xSes * (Number(x.cantidad) || 1))}</b></td>${admin ? `<td><button type="button" class="btn-sm btn-del" data-cb-del="${E(x.id)}" title="Eliminar">🗑</button></td>` : ''}</tr>`).join('') || '<tr><td colspan="6" class="cl-mut">Sin sesiones en la bitácora.</td></tr>'}</tbody></table>`;
     }
+    const venT = c.lista.length && k.pT ? `<div class="cl-sh" style="margin-top:14px"><b>Ventas con comisión · ${fmtPct(k.pT * 100)}%</b></div><table class="cl-mini"><thead><tr><th>Fecha</th><th>Paciente</th><th>Tratamiento</th><th class="num">Venta</th><th class="num">Le toca</th></tr></thead><tbody>${c.lista.slice().sort((a, b) => a.fecha < b.fecha ? 1 : -1).map(r => `<tr><td>${fc(r.fecha)}</td><td>${E(r.pacienteNombre)}</td><td>${E(r.servicio)}</td><td class="num">${$(r.monto)}</td><td class="num"><b>${$(r.monto * k.pT)}</b></td></tr>`).join('')}</tbody></table>` : '';
+    tabla = `<div class="cl-sh"><b>Sesiones de cabina · ${k.ses}</b></div>${cabT}${venT}`;
   } else if(COM_MODO === 'serv'){
     const g = {}; c.lista.forEach(r => { const k = r.servicio + '|' + r.tipo + '|' + (r.esRenta ? 'r' : '') + '|' + r.regla; const o = g[k] || (g[k] = { r, n: 0, m: 0, d: 0, nh: 0 }); o.n++; o.m += r.monto; o.d += r.esRenta ? 0 : r.comDoctor; o.nh += r.esRenta ? 0 : r.comClinica; });
     tabla = `<table class="cl-mini"><thead><tr><th>Servicio</th><th class="num">Veces</th><th class="num">Cobrado</th><th class="cl-hm">Regla</th><th class="num">${c.tipo === 'cli' ? 'Doctoras' : 'Le toca'}</th><th class="num cl-hm">NovaHouse</th></tr></thead><tbody>${Object.values(g).sort((a, b) => b.d - a.d || b.m - a.m).map(o => `<tr><td>${E(o.r.servicio)}</td><td class="num">${o.n}</td><td class="num">${$(o.m)}</td><td class="cl-hm">${comTag(o.r)}</td><td class="num"><b>${o.r.esRenta ? '—' : $(o.d)}</b></td><td class="num cl-hm">${o.r.esRenta ? '—' : $(o.nh)}</td></tr>`).join('')}</tbody></table>`;
@@ -8185,6 +8204,51 @@ function renderCierreRentas(rentas){
   document.getElementById('rr-medio').addEventListener('change', e => { const ef = esMedioEfectivo(e.target.value); const t = document.getElementById('rr-terminal'); t.disabled = ef; if(ef) t.value = ''; });
   document.getElementById('rr-btn').addEventListener('click', rrAbrir);
   document.getElementById('cierre-por-renta')?.addEventListener('click', e => { const b = e.target.closest('[data-rr-del]'); if(b) rrEliminar(b.dataset.rrDel); });
+})();
+
+// ═════════ Bitácora de cabina: cada sesión que realiza una cosmetóloga ($ por sesión) ═════════
+function cbAbrir(){
+  if(!(MI_PERFIL?.rol === 'admin' || MI_PERFIL?.rol === 'recepcion')){ toast('Solo administración o recepción registran sesiones.'); return; }
+  const cos = (CATALOGOS.personal || []).filter(p => p.rol === 'cosmetologo');
+  if(!cos.length){ toast('No hay cosmetólogas dadas de alta.'); return; }
+  document.getElementById('cb-cos').innerHTML = cos.map(p => `<option value="${esc2(p.id)}">${esc2(p.nombre)}</option>`).join('');
+  document.getElementById('cb-fecha').value = isoLocal(new Date());
+  ['cb-pac', 'cb-trat', 'cb-ses', 'cb-nota'].forEach(id => document.getElementById(id).value = '');
+  const tr = [...new Set((CATALOGOS.tiposServicioAll || CATALOGOS.tiposServicio || []).filter(s => s.activo !== false && !s.es_consulta).map(s => s.nombre))].sort((a, b) => a.localeCompare(b, 'es'));
+  document.getElementById('cb-trat-l').innerHTML = tr.map(n => `<option value="${esc2(n)}">`).join('');
+  document.getElementById('cb-modal').classList.add('show');
+  setTimeout(() => document.getElementById('cb-pac').focus(), 50);
+}
+async function cbGuardar(btn){
+  const fecha = document.getElementById('cb-fecha').value, pid = document.getElementById('cb-cos').value;
+  const pac = nomProp(document.getElementById('cb-pac').value.trim()), trat = document.getElementById('cb-trat').value.trim();
+  if(!fecha){ alertaCampo('cb-fecha', 'Escribe la fecha de la sesión.'); return; }
+  if(!pac){ alertaCampo('cb-pac', 'Escribe el nombre de la paciente.'); return; }
+  if(!trat){ alertaCampo('cb-trat', 'Escribe el tratamiento.'); return; }
+  const ts = (CATALOGOS.tiposServicioAll || []).find(s => s.nombre === trat);
+  btn.disabled = true; const t = btn.textContent; btn.textContent = 'Guardando…';
+  const { error } = await sb.from('cabina_sesiones').insert({ fecha, personal_id: pid, paciente_nombre: pac, tratamiento: trat, tipo_servicio_id: ts?.id || null, sesion: document.getElementById('cb-ses').value.trim() || null, nota: document.getElementById('cb-nota').value.trim() || null });
+  btn.disabled = false; btn.textContent = t;
+  if(error){ console.error('[NovaHouse] Error guardando sesión de cabina:', error); toast('No se pudo guardar la sesión. Verifica tu horario de acceso.'); return; }
+  toast('✓ Sesión de cabina registrada');
+  ['cb-pac', 'cb-trat', 'cb-ses', 'cb-nota'].forEach(id => document.getElementById(id).value = '');
+  if(document.getElementById('cb-otra').checked) document.getElementById('cb-pac').focus(); else document.getElementById('cb-modal').classList.remove('show');
+}
+async function cbEliminar(id){
+  const ok = await confirmarAsync({ titulo: '¿Eliminar esta sesión de cabina?', mensaje: 'Dejará de contar para el pago por sesión de la cosmetóloga.', textoConfirmar: 'Eliminar', icono: '🗑', danger: true });
+  if(!ok) return;
+  const { error } = await sb.from('cabina_sesiones').delete().eq('id', id);
+  if(error){ toast('No se pudo eliminar.'); return; }
+  toast('✓ Sesión eliminada.'); cargarComisiones();
+}
+(function(){
+  const m = document.getElementById('cb-modal');
+  m.addEventListener('click', e => {
+    if(e.target === m || e.target.closest('[data-cb-x]')){ m.classList.remove('show'); return; }
+    const g = e.target.closest('#cb-guardar'); if(g) cbGuardar(g);
+  });
+  document.getElementById('cb-btn').addEventListener('click', cbAbrir);
+  document.getElementById('com-resumen-panel').addEventListener('click', e => { const b = e.target.closest('[data-cb-del]'); if(b) cbEliminar(b.dataset.cbDel); });
 })();
 
 // ── Editar venta de farmacia (admin) ──

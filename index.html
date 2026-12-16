@@ -115,6 +115,9 @@ body{font-family:var(--font-b);min-height:100vh;color:var(--navy);background:#ee
 .baja-lbl input{font:600 12px var(--font-b);padding:5px 7px;border:1.5px solid var(--g2);border-radius:8px;color:var(--navy);background:#fff;width:auto;max-width:140px}
 /* Rol cosmetóloga: solo ve su Cierre (su producción y sus pacientes) */
 body.rol-cosm .s3-segment button[data-screen2]:not([data-screen2="cierre"]){display:none!important}
+/* Usuario de solo consulta de inventario: solo ve Inventario, sin acciones */
+body.rol-inv .s3-segment button[data-screen2]:not([data-screen2="inv"]){display:none!important}
+body.rol-inv #is-nuevo,body.rol-inv #btn-config-header,body.rol-inv #um-config,body.rol-inv #bell-wrap{display:none!important}
 body.rol-cosm #cierre-doctor,body.rol-cosm #cierre-tabs,body.rol-cosm #cierre-por-pago-panel,body.rol-cosm #cierre-kpi-ticket-card{display:none!important}
 body.rol-cosm #cierre-por-doctor-panel{display:block!important}
 body.rol-cosm #cierre-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -2978,6 +2981,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
               <option value="cosmetologo">Cosmetólogo/a</option>
               <option value="recepcion">Recepción</option>
               <option value="admin">Admin</option>
+              <option value="inventario">Solo consulta de inventario</option>
             </select>
           </div>
         </div>
@@ -3390,7 +3394,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 // ============================================================
 // NovaHouse Consultas — cliente Supabase real
 // ============================================================
-const APP_VERSION = 'v2026.12.16-2';
+const APP_VERSION = 'v2026.12.16-3';
 console.log('[NovaHouse] versión', APP_VERSION);
 document.getElementById('app-version-tag').textContent = APP_VERSION;
 document.getElementById('app-version-foot').textContent = '· ' + APP_VERSION;
@@ -3635,7 +3639,7 @@ async function intentarEntrar(perfil){
 
 // ── Shell post-login ──
 let MI_PERFIL = null;
-const ROLE_LABELS = { admin:'Admin', doctor:'Doctor', cosmetologo:'Cosmetólogo/a', recepcion:'Recepción' };
+const ROLE_LABELS = { admin:'Admin', doctor:'Doctor', cosmetologo:'Cosmetólogo/a', recepcion:'Recepción', inventario:'Solo inventario' };
 function entrarAlShell(perfil){
   MI_PERFIL = perfil;
   document.getElementById('auth-view').classList.add('hide');
@@ -3660,7 +3664,11 @@ function entrarAlShell(perfil){
   document.querySelector('[data-screen2="dash"]').style.display = esRecepcion ? 'none' : '';
   document.getElementById('nav-btn-gastos').style.display = showGastos ? '' : 'none';
   document.getElementById('nav-btn-comisiones').style.display = showComisiones ? '' : 'none';
-  document.getElementById('nav-btn-inv').style.display = (perfil.rol === 'admin' || perfil.rol === 'recepcion') ? '' : 'none';
+  document.getElementById('nav-btn-inv').style.display = (perfil.rol === 'admin' || perfil.rol === 'recepcion' || perfil.rol === 'inventario') ? '' : 'none';
+  const esInv = perfil.rol === 'inventario';
+  document.body.classList.toggle('rol-inv', esInv);
+  // Solo consulta de inventario (doctoras): entra directo a Inventario; la base no le deja ver ni escribir nada más.
+  if(esInv) setTimeout(() => document.getElementById('nav-btn-inv').click(), 0);
   { const rb = document.getElementById('rr-bar'); if(rb) rb.style.display = (perfil.rol === 'admin' || perfil.rol === 'recepcion') ? '' : 'none'; }
   document.getElementById('btn-config-header').style.display = showConfig ? 'inline-flex' : 'none';
   document.getElementById('um-config').style.display = showConfig ? 'flex' : 'none';

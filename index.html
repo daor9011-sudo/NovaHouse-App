@@ -1625,6 +1625,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 .cxp-prov{font-weight:700}.cxp-prov small{display:block;font-weight:500;color:var(--g6);font-size:11px}
 .cxp-rec{font-size:10.5px;color:var(--g6);display:block;margin-top:2px}
 .cxp-st{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.cxp-st.pdt{background:#FEF3D7;color:#8A5A00}.cxp-st.pdt.ven{background:#FDE8E8;color:#C53030}.cxp-sub{display:block;font-size:10.5px;color:var(--g6);margin-top:3px}.cxp-sub.ven{color:#C53030;font-weight:700}.cxp-sub.pro{color:#B7791F;font-weight:700}
 .cxp-st.ven{background:#FDE8E8;color:#C53030}.cxp-st.pro{background:#FEF3D7;color:#B7791F}.cxp-st.cor{background:#E6ECFB;color:#2B4C9E}.cxp-st.pag{background:#E3F5EA;color:#2F855A}
 .cxp-acc{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
 .cxp-info{background:var(--teal-soft);border-radius:10px;padding:10px 12px;font-size:12px;margin:6px 0 4px;color:#0B6E6E}
@@ -2714,7 +2715,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
           </div>
           <div>
             <div class="cxp-fil" id="cxp-fil">
-              <button type="button" class="pill on" data-f="pend">Pendientes</button>
+              <button type="button" class="pill on" data-f="pend">⏳ Pendientes</button>
               <button type="button" class="pill" data-f="ven">🔴 Vencidas</button>
               <button type="button" class="pill" data-f="pro">🟠 Por vencer</button>
               <button type="button" class="pill" data-f="cor">🔵 Al corriente</button>
@@ -2722,6 +2723,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
               <button type="button" class="pill" data-f="todo">Todas</button>
               <input type="text" id="cxp-q" placeholder="🔎 Buscar proveedor o concepto…"/>
               <button type="button" class="btn-sm" id="cxp-flash" style="background:var(--navy);border-color:var(--navy);color:#fff">⚡ Flash report</button>
+              <button type="button" class="btn-sm" id="cxp-enviar" style="background:#25D366;border-color:#25D366;color:#fff" title="Flash report solo con lo que se debe, para mandarlo por WhatsApp">📲 Enviar lo que se debe</button>
             </div>
             <div class="tx-table-wrap cxp-tblwrap">
               <table class="tx-table cxp-tbl">
@@ -3394,7 +3396,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 // ============================================================
 // NovaHouse Consultas — cliente Supabase real
 // ============================================================
-const APP_VERSION = 'v2026.12.16-5';
+const APP_VERSION = 'v2026.12.17-1';
 console.log('[NovaHouse] versión', APP_VERSION);
 document.getElementById('app-version-tag').textContent = APP_VERSION;
 document.getElementById('app-version-foot').textContent = '· ' + APP_VERSION;
@@ -5307,7 +5309,7 @@ function comCalcularFila(row){
 }
 
 // ── PDF genérico: hojas .nr-sheet → descarga directa ──
-async function nrPdf(html, nombre, estado){
+async function nrPdf(html, nombre, estado, soloBlob){
   await invCargarJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
   await invCargarJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   const fr = document.createElement('iframe');
@@ -5330,7 +5332,9 @@ async function nrPdf(html, nombre, estado){
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, pw, ph);
     }
     pdf.setProperties({ title: nombre.replace(/\.pdf$/, ''), author: 'Consultas NovaHouse' });
-    const url = URL.createObjectURL(pdf.output('blob'));
+    const blob = pdf.output('blob');
+    if(soloBlob) return blob;
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = nombre; a.style.display = 'none';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -5350,7 +5354,7 @@ function nrPaginar(filas, primera, resto){
 }
 
 // ═════════ Flash report de Cuentas por pagar ═════════
-function cxpFlashHtml(){
+function cxpFlashHtml(soloDeuda){
   const E = esc2, $ = v => fmtMoney0(v || 0), hoy = cxpHoyISO(), f = new Date(hoy + 'T12:00:00');
   const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const titPer = MES[f.getMonth()][0].toUpperCase() + MES[f.getMonth()].slice(1) + ' ' + f.getFullYear(), rango = `al ${f.getDate()} de ${MES[f.getMonth()]}`;
@@ -5381,7 +5385,7 @@ function cxpFlashHtml(){
   const prox = pend.filter(r => d(r) <= 14).sort((a, b) => a.vence.localeCompare(b.vence));
   const vacio = t => `<p class="nr-vacio">${t}</p>`;
   const semMax = wk.reduce((m, x) => x[1] > m[1] ? x : m, wk[0]);
-  const p1 = `${nrHd('NovaHouse · Gastos', 'Flash report de', 'cuentas por pagar', titPer, rango + ' · generado ' + nrGen())}<div class="nr-bd">
+  const p1 = `${nrHd('NovaHouse · Gastos', soloDeuda ? 'Lo que' : 'Flash report de', soloDeuda ? 'se debe' : 'cuentas por pagar', titPer, rango + ' · generado ' + nrGen())}<div class="nr-bd">
    <div class="nr-g2" style="grid-template-columns:1fr 1.15fr"><div>${nrSec('Resumen ejecutivo')}
     <p class="nr-lead">${pend.length ? `Hay <b>${pl(pend.length, 'factura')} por pagar</b> por <b>${$(tot)}</b>.` : 'No hay cuentas pendientes.'}${venc.length ? ` <b class="neg">${pl(venc.length, 'está vencida').replace('estás vencidas', 'están vencidas').replace('está vencidas', 'están vencidas')}</b> (${$(T(venc))}).` : ' Nada vencido.'}${sem.length ? ` ${sem.length} vence${sem.length === 1 ? '' : 'n'} en los próximos 7 días (${$(T(sem))}).` : ''}</p>
     <ul class="nr-bul"><li>En el mes se han pagado <b>${pl(pagM.length, 'factura')}</b> por ${$(TP(pagM))}.</li>
@@ -5397,7 +5401,7 @@ function cxpFlashHtml(){
    <div>${nrSec('Pendientes', 'el detalle completo va en los anexos')}<div class="nr-al">
     <div class="nr-a r"><b>${venc.length}</b><div><strong>Facturas vencidas</strong><br>${$(T(venc))} · pagar primero · <u>Anexo A</u></div></div>
     <div class="nr-a w"><b>${sem.length}</b><div><strong>Vencen en 7 días</strong><br>${$(T(sem))} · programar pago · <u>Anexo A</u></div></div>
-    <div class="nr-a o"><b>${pagM.length}</b><div><strong>Pagadas en el mes</strong><br>${$(TP(pagM))} · ya están en Gastos · <u>Anexo B</u></div></div></div></div>
+    ${soloDeuda ? `<div class="nr-a o"><b>${pend.filter(r => d(r) >= 8).length}</b><div><strong>Vencen después de 7 días</strong><br>${$(T(pend.filter(r => d(r) >= 8)))} · al corriente · <u>Anexo A</u></div></div>` : `<div class="nr-a o"><b>${pagM.length}</b><div><strong>Pagadas en el mes</strong><br>${$(TP(pagM))} · ya están en Gastos · <u>Anexo B</u></div></div>`}</div></div>
    <div class="nr-g2"><div>${nrSec('Antigüedad de saldos', 'monto por rango de vencimiento')}${pend.length ? agsvg : vacio('Sin saldos pendientes.')}</div><div>${nrSec('Por categoría', 'saldo pendiente')}${ce.length ? `<div class="nr-dv">${dona}<div>${leg}</div></div>` : vacio('Sin saldos pendientes.')}</div></div>
    <div class="nr-g2"><div>${nrSec('Calendario de pagos', 'próximas 8 semanas · inicio de semana')}${cal}</div><div>${nrSec('Proveedores con más saldo', 'pendiente')}${provb || vacio('Sin saldos pendientes.')}</div></div>
    <div>${nrSec('Próximos vencimientos', 'vencidas y siguientes 14 días')}${prox.length ? `<table class="nr-t"><thead><tr><th>Proveedor</th><th>Concepto</th><th>Vence</th><th class="num">Días</th><th class="num">Monto</th></tr></thead><tbody>${prox.slice(0, 10).map(r => `<tr><td>${E(r.proveedor)}</td><td>${E(r.concepto || '')}</td>${dtd(r)}<td class="num"><b>${$(r.monto)}</b></td></tr>`).join('')}</tbody></table>${prox.length > 10 ? `<p class="nr-cont">y ${prox.length - 10} más en el Anexo A</p>` : ''}` : vacio('Nada vence en los próximos 14 días.')}</div>
@@ -5409,7 +5413,7 @@ function cxpFlashHtml(){
     ${pg.primera ? `<div class="nr-ai"><div><small>Facturas</small><b>${pend.length}</b></div><div><small>Por pagar</small><b>${$(tot)}</b></div><div><small>Vencido</small><b class="neg">${$(T(venc))}</b></div><div><small>Recurrentes</small><b>${pend.filter(r => r.recurrente).length}</b></div></div><p class="nr-note">Ordenadas por vencimiento. ↻ = recurrente (al pagarla se crea la del siguiente mes).</p>` : ''}
     ${pend.length ? `<table class="nr-t"><thead><tr><th>Proveedor</th><th>Categoría</th><th>Factura</th><th>Fecha factura</th><th>Vence</th><th class="num">Días</th><th class="num"></th><th class="num">Monto</th></tr></thead><tbody>${pg.filas}</tbody></table>` : vacio('No hay cuentas pendientes.')}
     ${pg.ultima ? `<div class="nr-tot"><span>Total por pagar · ${pl(pend.length, 'factura')}</span><b>${$(tot)}</b></div>` : '<p class="nr-cont">continúa en la siguiente hoja…</p>'}</div>`));
-  nrPaginar(pagM.slice().sort((a, b) => a.pagado_en.localeCompare(b.pagado_en)).map(filaB), 34, 36).forEach(pg => hojas.push(`${nrHds('Flash report de cuentas por pagar · NovaHouse', 'Anexo B · Pagadas en el mes' + (pg.primera ? '' : ' (continuación)'), titPer, rango)}<div class="nr-bd ax">
+  if(!soloDeuda) nrPaginar(pagM.slice().sort((a, b) => a.pagado_en.localeCompare(b.pagado_en)).map(filaB), 34, 36).forEach(pg => hojas.push(`${nrHds('Flash report de cuentas por pagar · NovaHouse', 'Anexo B · Pagadas en el mes' + (pg.primera ? '' : ' (continuación)'), titPer, rango)}<div class="nr-bd ax">
     ${pg.primera ? '<p class="nr-note">Cuentas pagadas en el mes; cada pago ya quedó registrado como gasto.</p>' : ''}
     ${pagM.length ? `<table class="nr-t"><thead><tr><th>Proveedor</th><th>Categoría</th><th>Factura</th><th>Vencía</th><th>Pagada</th><th class="num">Monto</th></tr></thead><tbody>${pg.filas}</tbody></table>` : vacio('Sin pagos en el mes.')}
     ${pg.ultima ? `<div class="nr-tot"><span>Total pagado en el mes · ${pl(pagM.length, 'factura')}</span><b>${$(TP(pagM))}</b></div>` : '<p class="nr-cont">continúa en la siguiente hoja…</p>'}</div>`));
@@ -5423,6 +5427,41 @@ async function cxpFlashDescargar(){
     await nrPdf(cxpFlashHtml(), `Flash_cuentas_por_pagar_NovaHouse_${cxpHoyISO()}.pdf`, t => btn.textContent = t);
     toast('✓ PDF descargado');
   }catch(e){ console.error('[NovaHouse] Error en flash de cuentas por pagar:', e); toast('No se pudo generar el PDF. Revisa tu conexión e inténtalo de nuevo.'); }
+  finally{ btn.disabled = false; btn.textContent = txt; }
+}
+
+// Enviar por WhatsApp el flash de lo que se debe (solo pendientes). En celular se comparte el PDF directo;
+// en computadora se descarga y se abre WhatsApp con el resumen para adjuntarlo.
+function cxpResumenTexto(){
+  const pend = CXP_ROWS.filter(r => !r.pagado_en).sort((a, b) => a.vence.localeCompare(b.vence));
+  const T = L => L.reduce((a, r) => a + Number(r.monto || 0), 0), $ = v => fmtMoney0(v || 0), d = r => cxpDias(r.vence);
+  const venc = pend.filter(r => d(r) < 0), sem = pend.filter(r => d(r) >= 0 && d(r) <= 7);
+  const hoy = new Date(), MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const lin = pend.slice(0, 20).map(r => `• ${r.proveedor}${r.concepto ? ' (' + r.concepto + ')' : ''}: *${$(r.monto)}* · ${d(r) < 0 ? '🔴 vencida ' + fmtFechaCorta(r.vence) : (d(r) <= 7 ? '🟠 vence ' : 'vence ') + fmtFechaCorta(r.vence)}`);
+  const out = [`*Cuentas por pagar NovaHouse* · al ${hoy.getDate()} ${MES[hoy.getMonth()]} ${hoy.getFullYear()}`, '',
+    `💰 Total pendiente: *${$(T(pend))}* (${pend.length} factura${pend.length === 1 ? '' : 's'})`,
+    `🔴 Vencido: *${$(T(venc))}* (${venc.length})`, `🟠 Vence en 7 días: *${$(T(sem))}* (${sem.length})`, '', ...lin];
+  if(pend.length > 20) out.push(`…y ${pend.length - 20} más (detalle en el PDF)`);
+  out.push('', 'Va el PDF con el detalle.');
+  return out.join('\n');
+}
+async function cxpEnviar(){
+  const btn = document.getElementById('cxp-enviar'), txt = btn.textContent;
+  btn.disabled = true; btn.textContent = '⏳ Preparando…';
+  try{
+    await cxpCargar();
+    if(!CXP_ROWS.some(r => !r.pagado_en)){ toast('No hay cuentas pendientes 🎉'); return; }
+    const nombre = `Lo_que_se_debe_NovaHouse_${cxpHoyISO()}.pdf`, texto = cxpResumenTexto();
+    const blob = await nrPdf(cxpFlashHtml(true), nombre, t => btn.textContent = t, true);
+    const file = new File([blob], nombre, { type: 'application/pdf' });
+    if(navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){
+      try{ await navigator.share({ files: [file], text: texto }); return; }catch(e){ if(e && e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+    toast('PDF descargado · adjúntalo en el chat de WhatsApp 📎');
+  }catch(e){ console.error('[NovaHouse] Error enviando cuentas por pagar:', e); toast('No se pudo preparar el envío. Inténtalo de nuevo.'); }
   finally{ btn.disabled = false; btn.textContent = txt; }
 }
 
@@ -12111,10 +12150,9 @@ function cxpEstado(r){
 const cxpEnAlerta = r => !r.pagado_en && cxpDias(r.vence) <= (Number(r.avisar_dias) || 0);
 function cxpChip(r){
   const e = cxpEstado(r), d = cxpDias(r.vence);
-  if(e === 'pag') return `<span class="cxp-st pag">✅ Pagada ${fmtFechaCorta(r.pagado_en)}</span>`;
-  if(e === 'ven') return `<span class="cxp-st ven">🔴 Vencida hace ${-d} día${-d === 1 ? '' : 's'}</span>`;
-  if(e === 'pro') return `<span class="cxp-st pro">🟠 ${d === 0 ? 'Vence hoy' : 'Vence en ' + d + ' día' + (d === 1 ? '' : 's')}</span>`;
-  return `<span class="cxp-st cor">🔵 En ${d} días</span>`;
+  if(e === 'pag') return `<span class="cxp-st pag">✅ Pagado</span><span class="cxp-sub">el ${fmtFechaCorta(r.pagado_en)}</span>`;
+  const det = e === 'ven' ? `vencida hace ${-d} día${-d === 1 ? '' : 's'}` : d === 0 ? 'vence hoy' : `vence en ${d} día${d === 1 ? '' : 's'}`;
+  return `<span class="cxp-st pdt ${e}">⏳ Pendiente</span><span class="cxp-sub ${e}">${e === 'ven' ? '🔴' : e === 'pro' ? '🟠' : '🔵'} ${det}</span>`;
 }
 async function cxpCargar(){
   if(!cxpEsAdmin()) return [];
@@ -12258,6 +12296,7 @@ function cxpIr(filtro){
   document.getElementById('cxp-cat').innerHTML = GASTO_CATEGORIAS.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
   document.getElementById('gx-subtabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if(b) cxpVista(b.dataset.v); });
   document.getElementById('cxp-fil').addEventListener('click', e => { const b = e.target.closest('.pill'); if(b) cxpSetFil(b.dataset.f); });
+  document.getElementById('cxp-enviar').addEventListener('click', cxpEnviar);
   document.getElementById('cxp-alerta').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if(b) cxpSetFil(b.dataset.f); });
   document.querySelectorAll('.cxp-kpi').forEach(x => x.addEventListener('click', () => cxpSetFil(x.dataset.f)));
   document.getElementById('cxp-q').addEventListener('input', cxpRender);

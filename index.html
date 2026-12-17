@@ -117,7 +117,7 @@ body{font-family:var(--font-b);min-height:100vh;color:var(--navy);background:#ee
 body.rol-cosm .s3-segment button[data-screen2]:not([data-screen2="cierre"]){display:none!important}
 /* Usuario de solo consulta de inventario: solo ve Inventario, sin acciones */
 body.rol-inv .s3-segment button[data-screen2]:not([data-screen2="inv"]){display:none!important}
-body.rol-inv #is-nuevo,body.rol-inv #btn-config-header,body.rol-inv #um-config,body.rol-inv #bell-wrap{display:none!important}
+body.rol-inv #app-screen-inv [data-ivt="flash"],body.rol-inv #iv-ub,body.rol-inv #fr-m-alc [data-alc="todo"],body.rol-inv #fr-m-alc [data-alc="quirofano"],body.rol-inv #fr-m-alc [data-alc="refrigerador"],body.rol-inv #is-nuevo,body.rol-inv #btn-config-header,body.rol-inv #um-config,body.rol-inv #bell-wrap{display:none!important}
 body.rol-cosm #cierre-doctor,body.rol-cosm #cierre-tabs,body.rol-cosm #cierre-por-pago-panel,body.rol-cosm #cierre-kpi-ticket-card{display:none!important}
 body.rol-cosm #cierre-por-doctor-panel{display:block!important}
 body.rol-cosm #cierre-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -2846,7 +2846,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
           <select id="iv-grupo"><option value="">Todas las marcas</option></select>
           <input type="text" id="iv-q" placeholder="🔎 Buscar producto…" autocomplete="off"/>
         </div>
-        <div class="iv-tw"><table class="iv-t cards"><thead><tr><th>Producto</th><th class="n">Existencia</th><th class="n">Mínimo</th><th>Caducidad próxima</th><th class="n">Costo</th><th class="n">Valor a costo</th><th>Estado</th></tr></thead><tbody id="iv-tb"></tbody></table></div>
+        <div class="iv-tw"><table class="iv-t cards"><thead><tr><th>Producto</th><th class="n">Existencia</th><th class="n">Mínimo</th><th>Caducidad próxima</th><th class="n" id="iv-th-c">Costo</th><th class="n" id="iv-th-v">Valor a costo</th><th>Estado</th></tr></thead><tbody id="iv-tb"></tbody></table></div>
       </div>
 
       <div id="iv-v-ent" style="display:none">
@@ -3394,7 +3394,7 @@ body:has(#app-view.act) #app-version-tag{display:none}
 // ============================================================
 // NovaHouse Consultas — cliente Supabase real
 // ============================================================
-const APP_VERSION = 'v2026.12.16-3';
+const APP_VERSION = 'v2026.12.16-5';
 console.log('[NovaHouse] versión', APP_VERSION);
 document.getElementById('app-version-tag').textContent = APP_VERSION;
 document.getElementById('app-version-foot').textContent = '· ' + APP_VERSION;
@@ -4390,6 +4390,7 @@ function invEstado(p){
 }
 // Recepción solo consulta; entradas, conteo, mermas, lotes y mínimos son de administración (la base también lo valida).
 const invEdita = () => MI_PERFIL?.rol === 'admin';
+const invSinCosto = () => MI_PERFIL?.rol === 'inventario'; // usuario de las doctoras: solo piezas y precio de venta
 function invAplicarPermisos(){
   document.querySelectorAll('#app-screen-inv [data-ivt="ent"], #app-screen-inv [data-ivt="conteo"]').forEach(b => b.style.display = invEdita() ? '' : 'none');
 }
@@ -4400,8 +4401,8 @@ async function invCargar(){
   const desde = new Date(); desde.setDate(desde.getDate() - 120);
   const d0 = isoLocal(desde);
   const [rp, rl, rm, rv] = await Promise.all([
-    sb.from('farmacia_productos').select('id,nombre,grupo,activo,por_revisar,existencia,stock_minimo,costo,piezas').order('nombre').limit(3000),
-    sb.from('inventario_lotes').select('id,producto_id,lote,caducidad,cantidad,costo_unitario,created_at').limit(5000),
+    sb.from('farmacia_productos').select(invSinCosto() ? 'id,nombre,grupo,activo,por_revisar,existencia,stock_minimo,piezas,precio' : 'id,nombre,grupo,activo,por_revisar,existencia,stock_minimo,costo,piezas,precio').order('nombre').limit(3000),
+    sb.from('inventario_lotes').select(invSinCosto() ? 'id,producto_id,lote,caducidad,cantidad,created_at' : 'id,producto_id,lote,caducidad,cantidad,costo_unitario,created_at').limit(5000),
     sb.from('inventario_movimientos').select('id,fecha,tipo,producto_id,lote_id,cantidad,costo_unitario,caducidad,venta_id,proveedor,num_factura,nota,created_at,quien:personal!creado_por(nombre)').gte('fecha', d0).order('fecha', { ascending:false }).order('created_at', { ascending:false }).limit(5000),
     sb.from('farmacia_ventas').select('id,fecha,producto_id,medicamento,cantidad,monto').gte('fecha', d0).limit(5000),
   ]);
@@ -4451,7 +4452,7 @@ function invRenderExist(){
     <div class="iv-kpi"><div class="l">Productos con existencia</div><div class="v">${conEx.length}</div><div class="s">de ${INV_P.length} en inventario</div></div>
     <div class="iv-kpi k2"><div class="l">Piezas en mostrador</div><div class="v">${pzas}</div><div class="s">${new Set(conEx.map(p => p.grupo)).size} marcas</div></div>
     <div class="iv-kpi k3"><div class="l">Por caducar (≤ 90 días)</div><div class="v">${lotesCad.reduce((a, l) => a + l.cantidad, 0)} pzas</div><div class="s">${lotesCad.length} lotes</div></div>
-    <div class="iv-kpi k4"><div class="l">Valor a costo</div><div class="v">${vc ? fmtMoney0(vc) : '—'}</div><div class="s">${sinCosto ? sinCosto + ' productos sin costo · se llena con Entradas' : 'todos con costo'}</div></div>`;
+    ${invSinCosto() ? `<div class="iv-kpi k4"><div class="l">Agotados</div><div class="v">${INV_P.filter(p => p.activo && invEsAgot(p)).length}</div><div class="s">productos activos sin piezas</div></div>` : `<div class="iv-kpi k4"><div class="l">Valor a costo</div><div class="v">${vc ? fmtMoney0(vc) : '—'}</div><div class="s">${sinCosto ? sinCosto + ' productos sin costo · se llena con Entradas' : 'todos con costo'}</div></div>`}`;
   const q = normalizar(document.getElementById('iv-q').value || ''), g = document.getElementById('iv-grupo').value;
   document.getElementById('iv-sem').innerHTML = invSemHtml(INV_P.filter(p => p.existencia > 0), invProxCad, INV_F);
   const rows = INV_P.filter(p => (INV_F.startsWith('sem-') && p.existencia > 0 && invSem(invProxCad(p)) === INV_F.slice(4)) || INV_F === 'todos' || (INV_F === 'con' && p.existencia > 0) || (INV_F === 'agot' && p.activo && invEsAgot(p)) || (INV_F === 'cad' && p.existencia > 0 && invEsCad(p)) || (INV_F === 'min' && invEsMin(p)) || (INV_F === 'inact' && !p.activo && p.existencia > 0))
@@ -4463,11 +4464,13 @@ function invRenderExist(){
       <td class="n"><span class="iv-q ${p.existencia > 0 ? '' : p.existencia < 0 ? 'neg' : 'z'}">${p.existencia || 0}</span> <span class="iv-mut" style="font-size:11px">pzas</span></td>
       <td class="n hm">${p.stock_minimo != null ? p.stock_minimo : `<span class="iv-mut" title="Sin mínimo propio: avisa con ${INV_POCAS_DEF} piezas si se ha vendido en los últimos 4 meses">${INV_POCAS_DEF}</span>`}</td>
       <td>${p.existencia > 0 ? invCadChip(invProxCad(p)) : '<span class="iv-mut">—</span>'}</td>
-      <td class="n hm">${c ? fmtMoney0(c) : '<span class="iv-mut">—</span>'}</td>
-      <td class="n hm"><b>${p.existencia > 0 && c ? fmtMoney0(invValor(p)) : '—'}</b></td>
+      ${invSinCosto() ? `<td class="n"><b>${Number(p.precio) > 0 ? fmtMoney0(p.precio) : '<span class="iv-mut">—</span>'}</b></td>` : `<td class="n hm">${c ? fmtMoney0(c) : '<span class="iv-mut">—</span>'}</td>
+      <td class="n hm"><b>${p.existencia > 0 && c ? fmtMoney0(invValor(p)) : '—'}</b></td>`}
       <td>${invEstado(p)}</td></tr>`;
   }).join('') || '<tr><td colspan="7" class="iv-empty">Nada por aquí 🎉</td></tr>';
   document.querySelectorAll('#iv-fil .pill').forEach(b => b.classList.toggle('on', b.dataset.f === INV_F));
+  document.getElementById('iv-th-c').textContent = invSinCosto() ? 'Precio de venta' : 'Costo';
+  document.getElementById('iv-th-v').style.display = invSinCosto() ? 'none' : '';
 }
 function invRenderEnt(){
   if(!document.getElementById('iv-e-fecha').value) document.getElementById('iv-e-fecha').value = invHoy();
@@ -4546,7 +4549,7 @@ function invAbrir(id){
   const lotes = invLotesDe(id).filter(l => l.cantidad !== 0).sort((a, b) => (a.caducidad || '9').localeCompare(b.caducidad || '9'));
   const movs = INV_M.filter(m => m.producto_id === id).slice(0, 25), c = invCostoDe(p);
   document.getElementById('iv-d-b').innerHTML = `
-    <div class="iv-mini"><div><span>Existencia</span><b>${p.existencia || 0}</b></div><div><span>Costo</span><b>${c ? fmtMoney0(c) : '—'}</b></div><div><span>Valor</span><b>${c ? fmtMoney0(invValor(p)) : '—'}</b></div></div>
+    <div class="iv-mini"><div><span>Existencia</span><b>${p.existencia || 0}</b></div>${invSinCosto() ? `<div><span>Precio de venta</span><b>${Number(p.precio) > 0 ? fmtMoney0(p.precio) : '—'}</b></div>` : `<div><span>Costo</span><b>${c ? fmtMoney0(c) : '—'}</b></div><div><span>Valor</span><b>${c ? fmtMoney0(invValor(p)) : '—'}</b></div>`}</div>
     ${invEdita() ? `<div class="iv-fg" style="margin-top:12px"><label>Stock mínimo (avisa cuando llegue aquí)</label><input type="number" min="0" step="1" id="iv-d-min" value="${p.stock_minimo ?? ''}" placeholder="Sin mínimo"/></div>` : `<p class="iv-hint" style="margin-top:12px">Stock mínimo: <b>${p.stock_minimo ?? 'sin mínimo'}</b> · solo administración puede modificar inventario.</p>`}
     <div class="iv-sec">Lotes y caducidad</div>
     ${lotes.map(l => `<div class="iv-lote"><span><b>${l.cantidad}</b> pzas${l.lote ? ' · <span class="iv-mut">' + esc2(l.lote) + '</span>' : ''}</span>${l.lote === 'Sin existencia' ? '<span class="iv-ch r">Vendido sin existencia</span>' : invCadChip(l.caducidad)}
